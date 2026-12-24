@@ -10,7 +10,7 @@ namespace PropertyManagement.models;
         public string name { get; set; } = string.Empty;
 
         [Column(TypeName = "decimal(10,2)")]
-        public Double monthlyPayment { get; set; }
+        public decimal monthlyPayment { get; set; }
 
         public string? description { get; set; }
 

@@ -20,7 +20,7 @@ namespace PropertyManagement.models;
         public DateTime finishDate {get; set;}
 
         [Column(TypeName = "decimal(10,2)")]
-        public Double amount {get; set;}
+        public decimal amount {get; set;}
 
         public rentState state {get; set;} = rentState.ACTIVE;
     }

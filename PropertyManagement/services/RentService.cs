@@ -1,5 +1,6 @@
 namespace PropertyManagement.services;
 
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using PropertyManagement.data;
 using PropertyManagement.models;
@@ -31,59 +32,106 @@ public class RentService{
         return await _context.Rents.FindAsync(id);
     }
 
-    //Registrar una renta
+    //Registrar una renta. rent.amount es el importe total acordado, que se suma a la deuda del cliente
     public async Task addRentAsync(Rent rent){
 
-        var client = await _context.Clients.Include(c => c.rents).FirstOrDefaultAsync(u => u.IdUser == rent.IdClient);
+        MoneyRules.ensureValid(rent.amount);
 
-        if (client == null){
-            throw new InvalidOperationException("The client does not exist.");
+        if(rent.finishDate <= rent.startDate){
+            throw new InvalidOperationException("La fecha final debe ser posterior a la inicial.");
         }
 
-        bool hasActiveRents = client.rents != null && client.rents.Any(r => r.state == rentState.ACTIVE);
+        // Serializable: evita que dos registros simultáneos renten la misma propiedad
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-        if(hasActiveRents){
-            throw new InvalidOperationException("This client already has an active rent.");
-        }
-
-        if(rent.amount == 0.0){
-            throw new InvalidOperationException("Complete the forms to register a rent.");
-        }
-
+        await activateAsync(rent);
         _context.Rents.Add(rent);
         await _context.SaveChangesAsync();
+
+        await DebtCalculator.updateAsync(_context, rent.IdClient);
+        await transaction.CommitAsync();
     }
 
-    // Eliminar una renta
+    // Eliminar una renta registrada por error: no puede estar activa ni tener pagos
     public async Task<bool> deleteRentAsync(long id)
     {
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
         var rent = await _context.Rents.FindAsync(id);
         if (rent == null)
         {
             return false;
         }
 
-        if(rent.state == rentState.ACTIVE){
+        if(rent.state == rentState.ACTIVE || await _context.Payments.AnyAsync(p => p.IdRent == id)){
             return false;
         }
 
         _context.Rents.Remove(rent);
         await _context.SaveChangesAsync();
+
+        await DebtCalculator.updateAsync(_context, rent.IdClient);
+        await transaction.CommitAsync();
         return true;
     }
 
-    //Cambiar estado de renta
+    //Cambiar estado de renta y, con ella, la disponibilidad de la propiedad
     public async Task<bool> changeRentStateAsync(long id, rentState newState)
     {
-        var rent = await _context.Rents.FindAsync(id);
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        var rent = await _context.Rents.Include(r => r.property).FirstOrDefaultAsync(r => r.IdRent == id);
         if (rent == null)
         {
             return false;
         }
 
-        rent.state = newState;
+        if (rent.state == newState)
+        {
+            return true;
+        }
+
+        if (newState == rentState.ACTIVE)
+        {
+            await activateAsync(rent);
+        }
+        else
+        {
+            rent.state = newState;
+            rent.property.state = propertyState.AVAILABLE;
+        }
 
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
         return true;
+    }
+
+    // Comprueba que cliente y propiedad estén libres y marca la propiedad como ocupada
+    private async Task activateAsync(Rent rent)
+    {
+        if (!await _context.Clients.AnyAsync(c => c.IdUser == rent.IdClient))
+        {
+            throw new InvalidOperationException("El cliente no existe.");
+        }
+
+        if (await _context.Rents.AnyAsync(r => r.IdClient == rent.IdClient && r.state == rentState.ACTIVE))
+        {
+            throw new InvalidOperationException("El cliente ya tiene una renta activa.");
+        }
+
+        var property = await _context.Properties.FirstOrDefaultAsync(p => p.IdProperty == rent.IdProperty);
+        if (property == null)
+        {
+            throw new InvalidOperationException("La propiedad no existe.");
+        }
+
+        if (property.state != propertyState.AVAILABLE
+            || await _context.Rents.AnyAsync(r => r.IdProperty == rent.IdProperty && r.state == rentState.ACTIVE))
+        {
+            throw new InvalidOperationException("La propiedad no está disponible.");
+        }
+
+        property.state = propertyState.NOT_AVAILABLE;
+        rent.state = rentState.ACTIVE;
     }
 }
