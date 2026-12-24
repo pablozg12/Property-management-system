@@ -1,9 +1,9 @@
-namespace PropertyManagement.services;
+namespace PropertyManagement.Services;
 
 using System.Data;
 using Microsoft.EntityFrameworkCore;
-using PropertyManagement.data;
-using PropertyManagement.models;
+using PropertyManagement.Data;
+using PropertyManagement.Models;
 
 public class PaymentService{
     private readonly ApplicationDBContext _context;
@@ -12,11 +12,11 @@ public class PaymentService{
         _context = context;
     }
 
-    //Register a payment: sets the remaining balance of the rent (residue) and updates the client's debt
-    public async Task addPaymentAsync(Payment payment){
-        MoneyRules.ensureValid(payment.amount);
+    // Registrar un pago: guarda el saldo restante de la renta (Residue) y actualiza la deuda del cliente
+    public async Task AddPaymentAsync(Payment payment){
+        MoneyRules.EnsureValid(payment.Amount);
 
-        // Serializable: two simultaneous payments can't exceed the balance
+        // Serializable: evita que dos pagos simultáneos superen el saldo
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         var rent = await _context.Rents.FindAsync(payment.IdRent);
@@ -25,23 +25,23 @@ public class PaymentService{
             throw new InvalidOperationException("La renta no existe.");
         }
 
-        var balance = await DebtCalculator.getBalanceAsync(_context, rent);
+        var balance = await DebtCalculator.GetBalanceAsync(_context, rent);
 
-        if (payment.amount > balance)
+        if (payment.Amount > balance)
         {
             throw new InvalidOperationException($"El pago supera el saldo pendiente ({balance:0.00}).");
         }
 
-        payment.residue = balance - payment.amount;
-        if (payment.payDate == default)
+        payment.Residue = balance - payment.Amount;
+        if (payment.PayDate == default)
         {
-            payment.payDate = DateTime.Now;
+            payment.PayDate = DateTime.Now;
         }
 
         _context.Payments.Add(payment);
         await _context.SaveChangesAsync();
 
-        await DebtCalculator.updateAsync(_context, rent.IdClient);
+        await DebtCalculator.UpdateAsync(_context, rent.IdClient);
         await transaction.CommitAsync();
     }
 }

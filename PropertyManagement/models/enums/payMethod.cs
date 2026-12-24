@@ -1,6 +1,6 @@
-namespace PropertyManagement.models;
+namespace PropertyManagement.Models;
 
-public enum payMethod{
+public enum PayMethod{
     TRANSFER,
     CASH
 }

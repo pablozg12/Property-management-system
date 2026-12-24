@@ -1,6 +1,6 @@
-namespace PropertyManagement.models;
+namespace PropertyManagement.Models;
 
-public enum rentState{
+public enum RentState{
     ACTIVE,
     NOT_ACTIVE
 }

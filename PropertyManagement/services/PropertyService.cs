@@ -1,8 +1,8 @@
-namespace PropertyManagement.services;
+namespace PropertyManagement.Services;
 
 using Microsoft.EntityFrameworkCore;
-using PropertyManagement.data;
-using PropertyManagement.models;
+using PropertyManagement.Data;
+using PropertyManagement.Models;
 
 public class PropertyService{
     private readonly ApplicationDBContext _context;
@@ -11,30 +11,30 @@ public class PropertyService{
         _context = context;
     }
 
-    //Obtain all the properties
-    public async Task<List<Property>> getAllPropertiesAsync(){
+    // Obtener todas las propiedades
+    public async Task<List<Property>> GetAllPropertiesAsync(){
         return await _context.Properties.ToListAsync();
     }
 
-    //Obtain a property by ID
-    public async Task<Property?> getPropertyByIdAsync(long id){
+    // Buscar una propiedad por ID
+    public async Task<Property?> GetPropertyByIdAsync(long id){
         return await _context.Properties.FindAsync(id);
     }
 
-    //Register a property
-    public async Task addPropertyAsync(Property property){
-        if(string.IsNullOrWhiteSpace(property.name) || string.IsNullOrWhiteSpace(property.description)){
+    // Registrar una propiedad
+    public async Task AddPropertyAsync(Property property){
+        if(string.IsNullOrWhiteSpace(property.Name) || string.IsNullOrWhiteSpace(property.Description)){
             throw new InvalidOperationException("El nombre y la descripción son obligatorios.");
         }
 
-        MoneyRules.ensureValid(property.monthlyPayment);
+        MoneyRules.EnsureValid(property.MonthlyPayment);
 
         _context.Properties.Add(property);
         await _context.SaveChangesAsync();
     }
 
-    //Delete a property. Properties with rents are kept to preserve the history
-    public async Task<bool> deletePropertyAsync(long id)
+    // Eliminar una propiedad. Las que tienen rentas se conservan para no perder el historial
+    public async Task<bool> DeletePropertyAsync(long id)
     {
         var property = await _context.Properties.FindAsync(id);
         if (property == null)
@@ -51,8 +51,8 @@ public class PropertyService{
         return true;
     }
 
-    //Change property's state
-    public async Task<bool> changePropertyStateAsync(long id, propertyState newState)
+    // Cambiar el estado de una propiedad
+    public async Task<bool> ChangePropertyStateAsync(long id, PropertyState newState)
     {
         var property = await _context.Properties.FindAsync(id);
         if (property == null)
@@ -60,14 +60,14 @@ public class PropertyService{
             return false;
         }
 
-        //A property with an active rent can't be marked as available
-        if (newState == propertyState.AVAILABLE
-            && await _context.Rents.AnyAsync(r => r.IdProperty == id && r.state == rentState.ACTIVE))
+        // Una propiedad con una renta activa no se puede marcar como disponible
+        if (newState == PropertyState.AVAILABLE
+            && await _context.Rents.AnyAsync(r => r.IdProperty == id && r.State == RentState.ACTIVE))
         {
             return false;
         }
 
-        property.state = newState;
+        property.State = newState;
 
         await _context.SaveChangesAsync();
         return true;

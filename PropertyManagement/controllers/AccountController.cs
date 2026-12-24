@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PropertyManagement.models;
-using PropertyManagement.services;
+using PropertyManagement.Models;
+using PropertyManagement.Services;
 using PropertyManagement.ViewModels;
 
 namespace PropertyManagement.Controllers;
@@ -37,7 +37,7 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var user = await _userService.authenticateAsync(model.Email, model.Password);
+        var user = await _userService.AuthenticateAsync(model.Email, model.Password);
         if (user == null)
         {
             // Mismo mensaje en ambos casos para no revelar qué correos existen
@@ -48,7 +48,7 @@ public class AccountController : Controller
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.IdUser.ToString()),
-            new(ClaimTypes.Name, user.name),
+            new(ClaimTypes.Name, user.Name),
             new(ClaimTypes.Role, user is UserAdmin ? Roles.Admin : Roles.Client)
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

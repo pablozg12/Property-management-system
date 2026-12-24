@@ -1,4 +1,4 @@
-namespace PropertyManagement.models;
+namespace PropertyManagement.Models;
 
 public static class Roles
 {

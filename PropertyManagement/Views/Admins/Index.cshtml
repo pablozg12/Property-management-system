@@ -1,4 +1,4 @@
-@model IEnumerable<PropertyManagement.models.UserAdmin>
+@model IEnumerable<PropertyManagement.Models.UserAdmin>
 
 @{
     ViewData["Title"] = "Lista de Administradores";
@@ -22,9 +22,9 @@
             @foreach (var admin in Model)
             {
                 <tr>
-                    <td>@admin.name @admin.lastNamePaternal @admin.lastNameMaternal</td>
-                    <td>@admin.email</td>
-                    <td>@admin.phoneNum</td>
+                    <td>@admin.Name @admin.LastNamePaternal @admin.LastNameMaternal</td>
+                    <td>@admin.Email</td>
+                    <td>@admin.PhoneNum</td>
                 </tr>
             }
         </tbody>

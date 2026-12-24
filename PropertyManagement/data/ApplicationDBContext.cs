@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using PropertyManagement.models; 
+using PropertyManagement.Models;
 
-namespace PropertyManagement.data
+namespace PropertyManagement.Data
 {
     public class ApplicationDBContext : DbContext
     {
@@ -22,33 +22,34 @@ namespace PropertyManagement.data
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<User>()
-                .HasIndex(u => u.email)
-                .IsUnique();
+                .HasIndex(u => u.Email)
+                .IsUnique()
+                .HasDatabaseName("IX_Users_email"); // MariaDB falla si se renombra un índice cambiando solo mayúsculas
 
             // No borrar en cascada: el historial de rentas y pagos se conserva
             modelBuilder.Entity<Rent>()
-                .HasOne(r => r.property)
+                .HasOne(r => r.Property)
                 .WithMany()
                 .HasForeignKey(r => r.IdProperty)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Rent>()
                 .HasOne(r => r.Client)
-                .WithMany(c => c.rents)
+                .WithMany(c => c.Rents)
                 .HasForeignKey(r => r.IdClient)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Payment>()
-                .HasOne(p => p.rent)
+                .HasOne(p => p.Rent)
                 .WithMany()
                 .HasForeignKey(p => p.IdRent)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<User>()
                 .HasDiscriminator<string>("Discriminator")
-                .HasValue<User>("User")             // Tipo base si aplica
-                .HasValue<UserClient>("UserClient") // O como se llame tu clase de cliente
-                .HasValue<UserAdmin>("UserAdmin");  // El discriminador exacto que pusiste en la BD
+                .HasValue<User>("User")
+                .HasValue<UserClient>("UserClient")
+                .HasValue<UserAdmin>("UserAdmin");
         }
     }
 }

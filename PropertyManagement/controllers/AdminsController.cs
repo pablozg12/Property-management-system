@@ -1,25 +1,25 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PropertyManagement.models;
-using PropertyManagement.services;
+using PropertyManagement.Models;
+using PropertyManagement.Services;
 using PropertyManagement.ViewModels;
 
-namespace PropertyManagement.controllers
+namespace PropertyManagement.Controllers
 {
     [Authorize(Roles = Roles.Admin)]
     public class AdminsController : Controller
     {
-        private readonly UserService _userService; // O tu AdminService si creaste uno específico
+        private readonly UserService _userService;
 
         public AdminsController(UserService userService)
         {
             _userService = userService;
         }
 
-        // GET: /Admins/Index (Para listar administradores si lo deseas)
+        // GET: /Admins
         public async Task<IActionResult> Index()
         {
-            var users = await _userService.getAllUsersAsync();
+            var users = await _userService.GetAllUsersAsync();
             // Filtramos solo los administradores para mostrarlos en su propia vista
             var admins = users.OfType<UserAdmin>().ToList(); 
             return View(admins);
@@ -44,17 +44,17 @@ namespace PropertyManagement.controllers
 
             var admin = new UserAdmin
             {
-                name = model.Name,
-                lastNamePaternal = model.LastNamePaternal,
-                lastNameMaternal = model.LastNameMaternal,
-                phoneNum = model.PhoneNum,
-                email = model.Email,
-                password = model.Password
+                Name = model.Name,
+                LastNamePaternal = model.LastNamePaternal,
+                LastNameMaternal = model.LastNameMaternal,
+                PhoneNum = model.PhoneNum,
+                Email = model.Email,
+                Password = model.Password
             };
 
             try
             {
-                await _userService.registerAdminAsync(admin); 
+                await _userService.RegisterAdminAsync(admin); 
                 return RedirectToAction(nameof(Index));
             }
             catch (InvalidOperationException ex)

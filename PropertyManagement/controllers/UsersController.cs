@@ -2,8 +2,8 @@ namespace PropertyManagement.Controllers;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PropertyManagement.services;
-using PropertyManagement.models;
+using PropertyManagement.Services;
+using PropertyManagement.Models;
 using PropertyManagement.ViewModels;
 
 [Authorize(Roles = Roles.Admin)]
@@ -11,39 +11,40 @@ public class UsersController : Controller
 {
     private readonly UserService _userService;
 
-    // Inyectamos el UserService que ya creamos y registramos
     public UsersController(UserService userService)
     {
         _userService = userService;
     }
 
-    // GET: /Clients/
+    // GET: /Users/ListUsers
     public async Task<IActionResult> ListUsers()
     {
-        // Obtenemos todos los usuarios (o podrías filtrar solo clientes en tu servicio)
-        var users = await _userService.getAllUsersAsync();
+        // Todos los usuarios: administradores y clientes
+        var users = await _userService.GetAllUsersAsync();
 
         // Mapeamos la entidad de base de datos al DTO/ViewModel
         var userViewModels = users.Select(u => new UserListItemViewModel
         {
             Id = u.IdUser,
-            Name = u.name,
-            Email = u.email,
-            PhoneNum = u.phoneNum,
-            Role = u is PropertyManagement.models.UserAdmin ? "Administrador" : "Cliente"
+            Name = u.Name,
+            LastNamePaternal = u.LastNamePaternal,
+            LastNameMaternal = u.LastNameMaternal,
+            Email = u.Email,
+            PhoneNum = u.PhoneNum,
+            Role = u is UserAdmin ? "Administrador" : "Cliente"
         }).ToList();
 
-        return View(userViewModels); // Busca una vista en Views/Clients/Index.cshtml
+        return View(userViewModels);
     }
 
-    // GET: /Clients/Create
+    // GET: /Users/Create
     [HttpGet]
     public IActionResult Create()
     {
         return View(); // Muestra el formulario vacío
     }
 
-    // POST: /Clients/Create
+    // POST: /Users/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(RegisterUserViewModel model)
@@ -55,18 +56,18 @@ public class UsersController : Controller
 
         var client = new UserClient
         {
-            name = model.Name,
-            lastNamePaternal = model.LastNamePaternal,
-            lastNameMaternal = model.LastNameMaternal,
-            phoneNum = model.PhoneNum,
-            email = model.Email,
-            password = model.Password
+            Name = model.Name,
+            LastNamePaternal = model.LastNamePaternal,
+            LastNameMaternal = model.LastNameMaternal,
+            PhoneNum = model.PhoneNum,
+            Email = model.Email,
+            Password = model.Password
         };
 
         try
         {
             // Usamos nuestro servicio para registrar aplicando las reglas de negocio
-            await _userService.registerClientAsync(client);
+            await _userService.RegisterClientAsync(client);
             return RedirectToAction(nameof(ListUsers));
         }
         catch (InvalidOperationException ex)

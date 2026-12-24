@@ -1,6 +1,6 @@
-namespace PropertyManagement.models;
+namespace PropertyManagement.Models;
 
-public enum clientState{
+public enum ClientState{
     AVAILABLE,
     NOT_AVAILABLE
 }

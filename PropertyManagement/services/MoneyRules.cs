@@ -1,10 +1,10 @@
-namespace PropertyManagement.services;
+namespace PropertyManagement.Services;
 
 public static class MoneyRules{
     // Mayor importe que cabe en una columna decimal(10,2)
     private const decimal Max = 99_999_999.99m;
 
-    public static void ensureValid(decimal amount)
+    public static void EnsureValid(decimal amount)
     {
         if (amount <= 0 || amount > Max)
         {

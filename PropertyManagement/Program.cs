@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
-using PropertyManagement.data;
-using PropertyManagement.services;
+using PropertyManagement.Data;
+using PropertyManagement.Services;
 using DotNetEnv;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,11 +14,19 @@ var dbName = Environment.GetEnvironmentVariable("DB_NAME");
 var dbUser = Environment.GetEnvironmentVariable("DB_USER");
 var dbPass = Environment.GetEnvironmentVariable("DB_PASSWORD");
 
-var connectionString = $"Server={dbServer};Database={dbName};Uid={dbUser};Pwd={dbPass};";
+// DB_PORT es opcional: si está vacío se usa el 3306
+var dbPort = Environment.GetEnvironmentVariable("DB_PORT");
+uint port = 3306;
+if (!string.IsNullOrWhiteSpace(dbPort) && !uint.TryParse(dbPort, out port))
+{
+    throw new InvalidOperationException("DB_PORT debe ser un número, por ejemplo 3306.");
+}
+
+var connectionString = $"Server={dbServer};Port={port};Database={dbName};Uid={dbUser};Pwd={dbPass};";
 
 builder.Services.AddDbContext<ApplicationDBContext>(options => options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
-// Add services to the container.
+// Servicios de la aplicación
 builder.Services.AddRazorPages();
 builder.Services.AddControllersWithViews();
 
@@ -48,11 +56,11 @@ var app = builder.Build();
 
 await AccountInitializer.InitializeAsync(app.Services);
 
-// Configure the HTTP request pipeline.
+// Procesamiento de las peticiones HTTP
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    // HSTS dura 30 días por defecto. Más información: https://aka.ms/aspnetcore-hsts
     app.UseHsts();
 }
 
