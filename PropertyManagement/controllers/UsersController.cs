@@ -50,7 +50,7 @@ public class UsersController : Controller
         {
             // Usamos nuestro servicio para registrar aplicando las reglas de negocio
             await _userService.registerClientAsync(client);
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(ListUsers));
         }
         catch (Exception ex)
         {

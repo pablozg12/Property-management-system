@@ -17,7 +17,7 @@ public class PropertyService{
     }
 
     //Obtain a property by ID
-    public async Task<Property?> getPropertyByIdAsync(int id){
+    public async Task<Property?> getPropertyByIdAsync(long id){
         return await _context.Properties.FindAsync(id);
     }
 
@@ -32,7 +32,7 @@ public class PropertyService{
     }
 
     //Delete a property
-    public async Task<bool> deletePropertyAsync(int id)
+    public async Task<bool> deletePropertyAsync(long id)
     {
         var property = await _context.Properties.FindAsync(id);
         if (property == null)
@@ -50,7 +50,7 @@ public class PropertyService{
     }
 
     //Change property's state
-    public async Task<bool> changePropertyStateAsync(int id, propertyState newState)
+    public async Task<bool> changePropertyStateAsync(long id, propertyState newState)
     {
         var property = await _context.Properties.FindAsync(id);
         if (property == null)

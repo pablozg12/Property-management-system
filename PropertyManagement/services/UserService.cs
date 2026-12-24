@@ -18,7 +18,7 @@ public class UserService{
     }
 
     // Buscar un usuario por ID
-    public async Task<User?> GetUserByIdAsync(int id)
+    public async Task<User?> GetUserByIdAsync(long id)
     {
         return await _context.Users.FindAsync(id);
     }
@@ -47,7 +47,7 @@ public class UserService{
     }
 
     // Eliminar un usuario
-    public async Task<bool> deleteUserAsync(int id)
+    public async Task<bool> deleteUserAsync(long id)
     {
         var user = await _context.Users.FindAsync(id);
         if (user == null)
@@ -61,7 +61,7 @@ public class UserService{
     }
 
     // Eliminar un cliente
-    public async Task<bool> deleteClientAsync(int id)
+    public async Task<bool> deleteClientAsync(long id)
     {
         var client = await _context.Clients.Include(c => c.rents).FirstOrDefaultAsync(u => u.IdUser == id);
         if (client == null)
@@ -81,7 +81,7 @@ public class UserService{
     }
 
     //Cambiar estado de cliente
-    public async Task<bool> changeClientStateAsync(int id, clientState newState)
+    public async Task<bool> changeClientStateAsync(long id, clientState newState)
     {
         var client = await _context.Clients.FindAsync(id);
         if (client == null)

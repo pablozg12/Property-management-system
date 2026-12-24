@@ -1,0 +1,12 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Inicio";
+}
+
+<div class="text-center mt-4">
+    <h1>Property Management</h1>
+    <p>Gestión de propiedades, clientes y rentas.</p>
+    <a asp-controller="Users" asp-action="ListUsers" class="btn btn-primary">Usuarios</a>
+    <a asp-controller="Admins" asp-action="Index" class="btn btn-secondary">Administradores</a>
+</div>

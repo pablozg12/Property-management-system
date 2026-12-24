@@ -17,7 +17,7 @@ public class RentService{
     }
 
     //Obtain all rents of a user
-    public async Task<List<Rent>> getAllUserRentsAsync(int clientId){
+    public async Task<List<Rent>> getAllUserRentsAsync(long clientId){
         var client = await _context.Clients.Include(c => c.rents).FirstOrDefaultAsync(u => u.IdUser == clientId);
         if (client == null || client.rents == null){
             throw new InvalidOperationException("This client doesn't have a rent.");
@@ -26,7 +26,7 @@ public class RentService{
     }
 
     // Buscar una renta por ID
-    public async Task<Rent?> getRentByIdAsync(int id)
+    public async Task<Rent?> getRentByIdAsync(long id)
     {
         return await _context.Rents.FindAsync(id);
     }
@@ -55,7 +55,7 @@ public class RentService{
     }
 
     // Eliminar una renta
-    public async Task<bool> deleteRentAsync(int id)
+    public async Task<bool> deleteRentAsync(long id)
     {
         var rent = await _context.Rents.FindAsync(id);
         if (rent == null)
@@ -73,7 +73,7 @@ public class RentService{
     }
 
     //Cambiar estado de renta
-    public async Task<bool> changeRentStateAsync(int id, rentState newState)
+    public async Task<bool> changeRentStateAsync(long id, rentState newState)
     {
         var rent = await _context.Rents.FindAsync(id);
         if (rent == null)
