@@ -3,45 +3,65 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - PropertyManagement</title>
+    <title>@ViewData["Title"]</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/PropertyManagement.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">PropertyManagement</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Mostrar u ocultar el menú">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Inicio</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacidad</a>
-                        </li>
-                    </ul>
+    <header class="sticky-top">
+        <nav class="navbar main-header mb-3" data-bs-theme="dark">
+            <div class="container-fluid px-3">
+                <a class="navbar-brand" asp-area="" asp-page="/Index">Propiedades Casa Blanca</a>
+
+                <div class="header-actions">
+                    <div class="dropdown">
+                        @if (User.IsInRole(PropertyManagement.Models.Roles.Admin))
+                        {
+                            <button type="button" class="user-menu header-dots" data-bs-toggle="offcanvas" data-bs-target="#sideMenu" aria-controls="sideMenu" title="Menú" aria-label="Menú">•••</button>
+                        }
+                    </div>
+
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-flex align-items-center">
-                            <span class="me-3">@User.Identity.Name</span>
-                            <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
-                        </form>
+                        <div class="dropdown">
+                            <button type="button" class="user-menu" data-bs-toggle="dropdown" aria-expanded="false" title="Mi cuenta" aria-label="Mi cuenta">
+                                <img src="~/images/user.png" alt="" class="header-icon" />
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" data-bs-theme="light">
+                                <li><h6 class="dropdown-header">@User.Identity.Name</h6></li>
+                                <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">Ver perfil</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post">
+                                        <button type="submit" class="dropdown-item">Cerrar sesión</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
                     }
                     else
                     {
-                        <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
+                        <a class="nav-link text-light" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
                     }
                 </div>
             </div>
         </nav>
     </header>
+    @if (User.IsInRole(PropertyManagement.Models.Roles.Admin))
+    {
+        var section = ViewContext.RouteData.Values["controller"]?.ToString();
+
+        <div class="offcanvas offcanvas-end side-menu" tabindex="-1" id="sideMenu" aria-label="Menú de administración" data-bs-scroll="true">
+            <nav>
+                <span class="side-menu-item disabled">Administrar rentas</span>
+                <span class="side-menu-item disabled">Administrar departamentos</span>
+                <a class="side-menu-item @(section == "Users" ? "active" : "")" asp-controller="Users" asp-action="ListUsers">Administrar clientes</a>
+                <span class="side-menu-item disabled">Reportes</span>
+            </nav>
+        </div>
+    }
     <div class="container">
         <main role="main" class="pb-3">
             @RenderBody()
@@ -50,7 +70,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - PropertyManagement - <a asp-area="" asp-page="/Privacy">Privacidad</a>
+            &copy; 2026 - Propiedades Casa Blanca - <a asp-area="" asp-page="/Privacy">Privacidad</a>
         </div>
     </footer>
 

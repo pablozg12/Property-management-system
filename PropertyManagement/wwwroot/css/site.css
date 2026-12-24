@@ -1,3 +1,8 @@
+:root {
+  --color-principal: #653724;
+  --color-fondo: #f5f1ef;
+}
+
 html {
   font-size: 14px;
 }
@@ -9,7 +14,7 @@ html {
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #653724;
 }
 
 html {
@@ -19,6 +24,7 @@ html {
 
 body {
   margin-bottom: 60px;
+  background-color: var(--color-fondo);
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
@@ -28,4 +34,85 @@ body {
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
+}
+
+.main-header {
+  background-color: var(--color-principal);
+  color: #fff;
+  height: 70px;
+}
+
+.main-header .navbar-brand {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.main-header .nav-link:hover {
+  text-decoration: underline;
+}
+
+.user-menu {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+
+.user-menu:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.header-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.header-dots {
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+}
+
+.offcanvas.side-menu {
+  top: 70px; /* igual que la altura del header */
+  width: 260px;
+  border: 0;
+  background-color: #eeeeee;
+}
+
+.side-menu nav {
+  padding-top: 0.75rem;
+}
+
+.side-menu-item {
+  display: block;
+  padding: 0.75rem 1.25rem;
+  color: #1e1e1e;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.side-menu-item:hover,
+a.side-menu-item:focus-visible,
+.side-menu-item.active {
+  background-color: #b9b9b9;
+}
+
+.side-menu-item.disabled {
+  color: #767676;
+  cursor: not-allowed;
+}
+
+.offcanvas-backdrop.show {
+  opacity: 0;
 }
