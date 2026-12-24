@@ -25,6 +25,25 @@ namespace PropertyManagement.data
                 .HasIndex(u => u.email)
                 .IsUnique();
 
+            // No borrar en cascada: el historial de rentas y pagos se conserva
+            modelBuilder.Entity<Rent>()
+                .HasOne(r => r.property)
+                .WithMany()
+                .HasForeignKey(r => r.IdProperty)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Rent>()
+                .HasOne(r => r.Client)
+                .WithMany(c => c.rents)
+                .HasForeignKey(r => r.IdClient)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Payment>()
+                .HasOne(p => p.rent)
+                .WithMany()
+                .HasForeignKey(p => p.IdRent)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<User>()
                 .HasDiscriminator<string>("Discriminator")
                 .HasValue<User>("User")             // Tipo base si aplica

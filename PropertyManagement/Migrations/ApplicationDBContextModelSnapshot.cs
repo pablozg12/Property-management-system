@@ -202,7 +202,7 @@ namespace PropertyManagement.Migrations
                     b.HasOne("PropertyManagement.models.Rent", "rent")
                         .WithMany()
                         .HasForeignKey("IdRent")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("rent");
@@ -213,13 +213,13 @@ namespace PropertyManagement.Migrations
                     b.HasOne("PropertyManagement.models.UserClient", "Client")
                         .WithMany("rents")
                         .HasForeignKey("IdClient")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("PropertyManagement.models.Property", "property")
                         .WithMany()
                         .HasForeignKey("IdProperty")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Client");

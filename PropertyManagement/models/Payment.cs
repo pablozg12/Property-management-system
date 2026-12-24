@@ -9,10 +9,10 @@ namespace PropertyManagement.models;
         public DateTime payDate {get; set;}
 
         [Column(TypeName = "decimal(10,2)")]
-        public Double amount {get; set;}
+        public decimal amount {get; set;}
 
         [Column(TypeName = "decimal(10,2)")]
-        public Double residue {get; set;}
+        public decimal residue {get; set;}
 
         public String details {get; set;} = string.Empty;
 

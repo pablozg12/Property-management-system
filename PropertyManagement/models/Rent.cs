@@ -19,8 +19,9 @@ namespace PropertyManagement.models;
         public DateTime startDate {get; set;}
         public DateTime finishDate {get; set;}
 
+        // Pago de cada mes
         [Column(TypeName = "decimal(10,2)")]
-        public Double amount {get; set;}
+        public decimal amount {get; set;}
 
         public rentState state {get; set;} = rentState.ACTIVE;
     }

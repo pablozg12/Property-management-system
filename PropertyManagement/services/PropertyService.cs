@@ -23,15 +23,17 @@ public class PropertyService{
 
     //Register a property
     public async Task addPropertyAsync(Property property){
-        if(property.name == null || property.monthlyPayment == 0 || property.description == null){
-            throw new InvalidOperationException("Complete the forms to register a property.");
+        if(string.IsNullOrWhiteSpace(property.name) || string.IsNullOrWhiteSpace(property.description)){
+            throw new InvalidOperationException("El nombre y la descripción son obligatorios.");
         }
+
+        MoneyRules.ensureValid(property.monthlyPayment);
 
         _context.Properties.Add(property);
         await _context.SaveChangesAsync();
     }
 
-    //Delete a property
+    //Delete a property. Properties with rents are kept to preserve the history
     public async Task<bool> deletePropertyAsync(long id)
     {
         var property = await _context.Properties.FindAsync(id);
@@ -40,7 +42,7 @@ public class PropertyService{
             return false;
         }
 
-        if(property.state == propertyState.AVAILABLE){
+        if(await _context.Rents.AnyAsync(r => r.IdProperty == id)){
             return false;
         }
 
@@ -54,6 +56,13 @@ public class PropertyService{
     {
         var property = await _context.Properties.FindAsync(id);
         if (property == null)
+        {
+            return false;
+        }
+
+        //A property with an active rent can't be marked as available
+        if (newState == propertyState.AVAILABLE
+            && await _context.Rents.AnyAsync(r => r.IdProperty == id && r.state == rentState.ACTIVE))
         {
             return false;
         }

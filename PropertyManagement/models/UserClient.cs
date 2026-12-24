@@ -5,7 +5,7 @@ namespace PropertyManagement.models;
     public class UserClient : User{
 
         [Column(TypeName = "decimal(10,2)")]
-        public Double debt { get; set; } 
+        public decimal debt { get; set; } 
 
         [Required]
         public string? photoRute { get; set; }

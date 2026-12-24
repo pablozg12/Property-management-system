@@ -103,11 +103,16 @@ public class UserService{
             && bytes[0] == 0x01;
     }
 
-    // Eliminar un usuario
+    // Eliminar un usuario. Los clientes con rentas se conservan para no perder el historial
     public async Task<bool> deleteUserAsync(long id)
     {
         var user = await _context.Users.FindAsync(id);
         if (user == null)
+        {
+            return false;
+        }
+
+        if (await _context.Rents.AnyAsync(r => r.IdClient == id))
         {
             return false;
         }
@@ -117,7 +122,7 @@ public class UserService{
         return true;
     }
 
-    // Eliminar un cliente
+    // Eliminar un cliente sin rentas
     public async Task<bool> deleteClientAsync(long id)
     {
         var client = await _context.Clients.Include(c => c.rents).FirstOrDefaultAsync(u => u.IdUser == id);
@@ -126,9 +131,7 @@ public class UserService{
             return false;
         }
 
-        bool hasActiveRents = client.rents != null && client.rents.Any(r => r.state == rentState.ACTIVE);
-
-        if (hasActiveRents){
+        if (client.rents.Count > 0){
             return false;
         }
 
