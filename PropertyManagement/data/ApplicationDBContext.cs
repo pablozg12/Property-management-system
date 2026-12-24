@@ -22,6 +22,10 @@ namespace PropertyManagement.data
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<User>()
+                .HasIndex(u => u.email)
+                .IsUnique();
+
+            modelBuilder.Entity<User>()
                 .HasDiscriminator<string>("Discriminator")
                 .HasValue<User>("User")             // Tipo base si aplica
                 .HasValue<UserClient>("UserClient") // O como se llame tu clase de cliente

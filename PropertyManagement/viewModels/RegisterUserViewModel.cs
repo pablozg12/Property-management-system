@@ -1,0 +1,38 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace PropertyManagement.ViewModels;
+
+// Solo contiene los campos que el formulario puede enviar (evita que se modifiquen debt, state, etc.)
+public class RegisterUserViewModel
+{
+    [Display(Name = "Nombre")]
+    [Required(ErrorMessage = "El nombre es obligatorio.")]
+    [StringLength(100, ErrorMessage = "Máximo {1} caracteres.")]
+    public string Name { get; set; } = string.Empty;
+
+    [Display(Name = "Apellido Paterno")]
+    [Required(ErrorMessage = "El apellido paterno es obligatorio.")]
+    [StringLength(100, ErrorMessage = "Máximo {1} caracteres.")]
+    public string LastNamePaternal { get; set; } = string.Empty;
+
+    [Display(Name = "Apellido Materno")]
+    [StringLength(100, ErrorMessage = "Máximo {1} caracteres.")]
+    public string? LastNameMaternal { get; set; }
+
+    [Display(Name = "Teléfono")]
+    [Phone(ErrorMessage = "El teléfono no es válido.")]
+    [StringLength(20, ErrorMessage = "Máximo {1} caracteres.")]
+    public string? PhoneNum { get; set; }
+
+    [Display(Name = "Correo Electrónico")]
+    [Required(ErrorMessage = "El correo es obligatorio.")]
+    [EmailAddress(ErrorMessage = "El correo no es válido.")]
+    [StringLength(150, ErrorMessage = "Máximo {1} caracteres.")]
+    public string Email { get; set; } = string.Empty;
+
+    [Display(Name = "Contraseña")]
+    [Required(ErrorMessage = "La contraseña es obligatoria.")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "Debe tener entre {2} y {1} caracteres.")]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = string.Empty;
+}

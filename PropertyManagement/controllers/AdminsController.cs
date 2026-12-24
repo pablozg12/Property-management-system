@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PropertyManagement.models;
 using PropertyManagement.services;
+using PropertyManagement.ViewModels;
 
 namespace PropertyManagement.controllers
 {
+    [Authorize(Roles = Roles.Admin)]
     public class AdminsController : Controller
     {
         private readonly UserService _userService; // O tu AdminService si creaste uno específico
@@ -32,19 +35,32 @@ namespace PropertyManagement.controllers
         // POST: /Admins/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(UserAdmin admin)
+        public async Task<IActionResult> Create(RegisterUserViewModel model)
         {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var admin = new UserAdmin
+            {
+                name = model.Name,
+                lastNamePaternal = model.LastNamePaternal,
+                lastNameMaternal = model.LastNameMaternal,
+                phoneNum = model.PhoneNum,
+                email = model.Email,
+                password = model.Password
+            };
+
             try
             {
-                // Asegúrate de tener un método en tu servicio para registrar admins, 
-                // o usa tu lógica de negocio correspondiente
                 await _userService.registerAdminAsync(admin); 
                 return RedirectToAction(nameof(Index));
             }
-            catch (Exception ex)
+            catch (InvalidOperationException ex)
             {
                 ModelState.AddModelError("", ex.Message);
-                return View(admin);
+                return View(model);
             }
         }
     }

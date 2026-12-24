@@ -163,6 +163,9 @@ namespace PropertyManagement.Migrations
 
                     b.HasKey("IdUser");
 
+                    b.HasIndex("email")
+                        .IsUnique();
+
                     b.ToTable("Users");
 
                     b.HasDiscriminator().HasValue("User");
