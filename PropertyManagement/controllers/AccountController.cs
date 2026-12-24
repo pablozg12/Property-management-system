@@ -26,6 +26,31 @@ public class AccountController : Controller
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
 
+    // GET: /Account/Profile
+    [HttpGet]
+    public async Task<IActionResult> Profile()
+    {
+        var id = long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var user = await _userService.GetUserByIdAsync(id);
+        if (user == null)
+        {
+            // La cuenta se eliminó con la sesión abierta
+            await HttpContext.SignOutAsync();
+            return RedirectToAction(nameof(Login));
+        }
+
+        return View(new UserListItemViewModel
+        {
+            Id = user.IdUser,
+            Name = user.Name,
+            LastNamePaternal = user.LastNamePaternal,
+            LastNameMaternal = user.LastNameMaternal,
+            Email = user.Email,
+            PhoneNum = user.PhoneNum,
+            Role = user is UserAdmin ? "Administrador" : "Cliente"
+        });
+    }
+
     // POST: /Account/Login
     [HttpPost]
     [AllowAnonymous]

@@ -1,0 +1,25 @@
+@model PropertyManagement.ViewModels.UserListItemViewModel
+
+@{
+    ViewData["Title"] = "Mi perfil";
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2>Mi perfil</h2>
+                <dl class="mb-0">
+                    <dt>Nombre</dt>
+                    <dd>@Model.Name @Model.LastNamePaternal @Model.LastNameMaternal</dd>
+                    <dt>Correo electrónico</dt>
+                    <dd>@Model.Email</dd>
+                    <dt>Teléfono</dt>
+                    <dd>@(Model.PhoneNum ?? "Sin teléfono")</dd>
+                    <dt>Tipo de cuenta</dt>
+                    <dd>@Model.Role</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
