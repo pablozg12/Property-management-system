@@ -1,0 +1,188 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using PropertyManagement.Data;
+using PropertyManagement.Models;
+using PropertyManagement.Services;
+
+namespace PropertyManagement.Tests;
+
+// Recorre la aplicación completa por HTTP, con SQLite en lugar de MySQL
+public sealed class WebTests : IAsyncLifetime
+{
+    private const string Password = "clave-segura";
+
+    private readonly TestDatabase _db = new();
+    private readonly WebApplicationFactory<Program> _factory;
+
+    public WebTests()
+    {
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<DbContextOptions<ApplicationDBContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDBContext>>();
+            services.AddDbContext<ApplicationDBContext>(options => options.UseSqlite(_db.ConnectionString));
+            services.Remove(services.Single(s => s.ImplementationType == typeof(DebtRefreshService)));
+        }));
+    }
+
+    public async Task InitializeAsync()
+    {
+        using var context = _db.CreateContext();
+        var service = new UserService(context);
+        await service.RegisterAdminAsync(new UserAdmin { Name = "Admin", LastNamePaternal = "A", Email = "admin@x.y", Password = Password });
+        await service.RegisterClientAsync(new UserClient { Name = "Ana", LastNamePaternal = "Paz", Email = "ana@x.y", Password = Password });
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _factory.DisposeAsync();
+        _db.Dispose();
+    }
+
+    // Abre la página para obtener el token antifalsificación y envía los campos
+    private static async Task<HttpResponseMessage> SubmitAsync(HttpClient http, string page, string action, params (string Key, string Value)[] fields)
+    {
+        var html = await http.GetStringAsync(page);
+        var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        var data = fields.Append(("__RequestVerificationToken", token)).Select(f => KeyValuePair.Create(f.Item1, f.Item2));
+
+        return await http.PostAsync(action, new FormUrlEncodedContent(data));
+    }
+
+    private async Task<HttpClient> LoginAsync(string email)
+    {
+        var http = _factory.CreateClient();
+        var response = await SubmitAsync(http, "/Account/Login", "/Account/Login", ("Email", email), ("Password", Password));
+        Assert.Equal("/", PathOf(response));
+        return http;
+    }
+
+    private static string PathOf(HttpResponseMessage response) => response.RequestMessage!.RequestUri!.AbsolutePath;
+
+    private static async Task<string> TextOf(HttpResponseMessage response) => WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+    private static (string, string)[] NewUser(string email, params (string, string)[] extra) =>
+        [("Name", "Luis"), ("LastNamePaternal", "López"), ("LastNameMaternal", "Gil"), ("Email", email), ("Password", "password1"), .. extra];
+
+    [Theory]
+    [InlineData("/Users/ListUsers")]
+    [InlineData("/Users/Create")]
+    [InlineData("/Admins")]
+    [InlineData("/Admins/Create")]
+    public async Task ManagementPagesAreOnlyForAdmins(string page)
+    {
+        Assert.Equal("/Account/Login", PathOf(await _factory.CreateClient().GetAsync(page)));
+        Assert.Equal("/Account/AccessDenied", PathOf(await (await LoginAsync("ana@x.y")).GetAsync(page)));
+
+        var admin = await (await LoginAsync("admin@x.y")).GetAsync(page);
+        Assert.Equal(HttpStatusCode.OK, admin.StatusCode);
+        Assert.Equal(page, PathOf(admin));
+    }
+
+    [Theory]
+    [InlineData("/Account/Login")]
+    [InlineData("/Privacy")]
+    [InlineData("/Error")]
+    [InlineData("/css/site.css")]
+    public async Task PublicPagesDoNotRequireLogin(string page)
+    {
+        var response = await _factory.CreateClient().GetAsync(page);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(page, PathOf(response));
+    }
+
+    [Theory]
+    [InlineData("ana@x.y", "incorrecta")]
+    [InlineData("nadie@x.y", Password)]
+    public async Task WrongCredentialsShowTheSameError(string email, string password)
+    {
+        var http = _factory.CreateClient();
+        var response = await SubmitAsync(http, "/Account/Login", "/Account/Login", ("Email", email), ("Password", password));
+
+        Assert.Contains("Correo o contraseña incorrectos.", await TextOf(response));
+        Assert.Equal("/Account/Login", PathOf(await http.GetAsync("/")));
+    }
+
+    [Fact]
+    public async Task LoginDoesNotRedirectToOtherSites()
+    {
+        var http = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var response = await SubmitAsync(http, "/Account/Login", "/Account/Login",
+            ("Email", "ana@x.y"), ("Password", Password), ("ReturnUrl", "https://example.com/"));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/", response.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public async Task LogoutEndsTheSession()
+    {
+        var http = await LoginAsync("ana@x.y");
+
+        await SubmitAsync(http, "/", "/Account/Logout");
+
+        Assert.Equal("/Account/Login", PathOf(await http.GetAsync("/")));
+    }
+
+    [Fact]
+    public async Task AdminCreatesClientAndProtectedFieldsAreIgnored()
+    {
+        var http = await LoginAsync("admin@x.y");
+
+        var response = await SubmitAsync(http, "/Users/Create", "/Users/Create", NewUser("luis@x.y", ("Debt", "-999"), ("State", "1")));
+
+        Assert.Equal("/Users/ListUsers", PathOf(response));
+        Assert.Contains("Luis López Gil", await TextOf(response));
+
+        using var context = _db.CreateContext();
+        var client = context.Clients.Single(c => c.Email == "luis@x.y");
+        Assert.Equal(0, client.Debt);
+        Assert.Equal(ClientState.AVAILABLE, client.State);
+        Assert.NotEqual("password1", client.Password);
+    }
+
+    [Fact]
+    public async Task AdminCreatesAnotherAdminButNotWithARepeatedEmail()
+    {
+        var http = await LoginAsync("admin@x.y");
+
+        Assert.Equal("/Admins", PathOf(await SubmitAsync(http, "/Admins/Create", "/Admins/Create", NewUser("otro@x.y"))));
+
+        var repeated = await SubmitAsync(http, "/Admins/Create", "/Admins/Create", NewUser("ana@x.y"));
+        Assert.Contains("El correo ya está registrado.", await TextOf(repeated));
+        using var context = _db.CreateContext();
+        Assert.Equal(2, context.Admins.Count());
+    }
+
+    [Fact]
+    public async Task InvalidFormsShowErrorsAndSaveNothing()
+    {
+        var http = await LoginAsync("admin@x.y");
+
+        var text = await TextOf(await SubmitAsync(http, "/Users/Create", "/Users/Create", ("Name", ""), ("Email", "noesemail"), ("Password", "123")));
+
+        Assert.Contains("El nombre es obligatorio.", text);
+        Assert.Contains("El correo no es válido.", text);
+        Assert.Contains("Debe tener entre 8 y 128 caracteres.", text);
+        using var context = _db.CreateContext();
+        Assert.Equal(2, context.Users.Count());
+    }
+
+    [Fact]
+    public async Task FormsWithoutAntiforgeryTokenAreRejected()
+    {
+        var http = await LoginAsync("admin@x.y");
+        var data = NewUser("luis@x.y").Select(f => KeyValuePair.Create(f.Item1, f.Item2));
+
+        var response = await http.PostAsync("/Users/Create", new FormUrlEncodedContent(data));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+}
