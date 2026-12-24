@@ -12,7 +12,7 @@
 <body>
     <header class="sticky-top">
         <nav class="navbar main-header mb-3" data-bs-theme="dark">
-            <div class="container-fluid px-3">
+            <div class="container-fluid">
                 <a class="navbar-brand" asp-area="" asp-page="/Index">Propiedades Casa Blanca</a>
 
                 <div class="header-actions">
@@ -58,6 +58,7 @@
                 <span class="side-menu-item disabled">Administrar rentas</span>
                 <span class="side-menu-item disabled">Administrar departamentos</span>
                 <a class="side-menu-item @(section == "Users" ? "active" : "")" asp-controller="Users" asp-action="ListUsers">Administrar clientes</a>
+                <a class="side-menu-item @(section == "Admins" ? "active" : "")" asp-controller="Admins" asp-action="Index">Administradores</a>
                 <span class="side-menu-item disabled">Reportes</span>
             </nav>
         </div>
@@ -69,7 +70,7 @@
     </div>
 
     <footer class="border-top footer text-muted">
-        <div class="container">
+        <div class="container-fluid px-5">
             &copy; 2026 - Propiedades Casa Blanca - <a asp-area="" asp-page="/Privacy">Privacidad</a>
         </div>
     </footer>

@@ -51,6 +51,18 @@ body {
   text-decoration: underline;
 }
 
+.main-header .container-fluid {
+  padding-left: 4rem;
+  padding-right: 4rem;
+}
+
+@media (max-width: 576px) {
+  .main-header .container-fluid {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
 .user-menu {
   display: flex;
   align-items: center;

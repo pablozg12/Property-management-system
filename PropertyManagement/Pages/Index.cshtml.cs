@@ -5,8 +5,14 @@ namespace PropertyManagement.Pages;
 
 public class IndexModel : PageModel
 {
-    public void OnGet()
+    public IActionResult OnGet()
     {
+        // Los administradores empiezan en la lista de usuarios
+        if (User.IsInRole(PropertyManagement.Models.Roles.Admin))
+        {
+            return RedirectToAction("ListUsers", "Users");
+        }
 
+        return Page();
     }
 }
