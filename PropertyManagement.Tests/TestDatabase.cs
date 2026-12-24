@@ -1,0 +1,61 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using PropertyManagement.Data;
+using PropertyManagement.Models;
+
+namespace PropertyManagement.Tests;
+
+// Base SQLite en un archivo temporal, distinta para cada prueba
+public sealed class TestDatabase : IDisposable
+{
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"pm-{Guid.NewGuid():N}.db");
+
+    public string ConnectionString => $"Data Source={_path}";
+
+    public TestDatabase()
+    {
+        using var context = CreateContext();
+        context.Database.EnsureCreated();
+    }
+
+    public ApplicationDBContext CreateContext()
+    {
+        return new ApplicationDBContext(new DbContextOptionsBuilder<ApplicationDBContext>().UseSqlite(ConnectionString).Options);
+    }
+
+    public long AddClient(string email)
+    {
+        using var context = CreateContext();
+        var client = new UserClient { Name = "Ana", LastNamePaternal = "López", Email = email, Password = "x" };
+        context.Clients.Add(client);
+        context.SaveChanges();
+        return client.IdUser;
+    }
+
+    public long AddProperty(string name = "Casa")
+    {
+        using var context = CreateContext();
+        var property = new Property { Name = name, Description = "Centro", MonthlyPayment = 500 };
+        context.Properties.Add(property);
+        context.SaveChanges();
+        return property.IdProperty;
+    }
+
+    public decimal DebtOf(long clientId)
+    {
+        using var context = CreateContext();
+        return context.Clients.Single(c => c.IdUser == clientId).Debt;
+    }
+
+    public PropertyState StateOf(long propertyId)
+    {
+        using var context = CreateContext();
+        return context.Properties.Single(p => p.IdProperty == propertyId).State;
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        File.Delete(_path);
+    }
+}

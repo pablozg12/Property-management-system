@@ -7,6 +7,10 @@
 ### Run the project
 - dotnet run
 
+### Run the tests
+From the repository root. They use temporary SQLite databases, so MySQL and `.env` are not needed.
+- dotnet test PropertyManagement.Tests
+
 ### Create the DATABASE
 - dotnet ef database update
 

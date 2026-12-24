@@ -1,0 +1,141 @@
+using PropertyManagement.Models;
+using PropertyManagement.Services;
+
+namespace PropertyManagement.Tests;
+
+public sealed class RentAndPaymentTests : IDisposable
+{
+    private readonly TestDatabase _db = new();
+
+    public void Dispose() => _db.Dispose();
+
+    private async Task<long> RentAsync(long client, long property, decimal amount = 500, int monthsAgo = 0, int months = 12)
+    {
+        using var context = _db.CreateContext();
+        var start = DateTime.Today.AddMonths(-monthsAgo);
+        var rent = new Rent { IdClient = client, IdProperty = property, Amount = amount, StartDate = start, FinishDate = start.AddMonths(months) };
+        await new RentService(context).AddRentAsync(rent);
+        return rent.IdRent;
+    }
+
+    private async Task<Payment> PayAsync(long rent, decimal amount)
+    {
+        using var context = _db.CreateContext();
+        var payment = new Payment { IdRent = rent, Amount = amount };
+        await new PaymentService(context).AddPaymentAsync(payment);
+        return payment;
+    }
+
+    private async Task<bool> SetStateAsync(long rent, RentState state)
+    {
+        using var context = _db.CreateContext();
+        return await new RentService(context).ChangeRentStateAsync(rent, state);
+    }
+
+    private async Task<bool> DeleteRentAsync(long rent)
+    {
+        using var context = _db.CreateContext();
+        return await new RentService(context).DeleteRentAsync(rent);
+    }
+
+    [Fact]
+    public async Task RentingChargesFirstMonthAndOccupiesProperty()
+    {
+        var client = _db.AddClient("a@x.y");
+        var property = _db.AddProperty();
+
+        await RentAsync(client, property);
+
+        Assert.Equal(500, _db.DebtOf(client));
+        Assert.Equal(PropertyState.NOT_AVAILABLE, _db.StateOf(property));
+    }
+
+    [Theory]
+    [InlineData(0, 12)]
+    [InlineData(-5, 12)]
+    [InlineData(10.005, 12)]
+    [InlineData(500, 0)]
+    [InlineData(500, -1)]
+    public async Task RejectsInvalidAmountsAndDates(double amount, int months)
+    {
+        var client = _db.AddClient("a@x.y");
+        var property = _db.AddProperty();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RentAsync(client, property, (decimal)amount, months: months));
+        Assert.Equal(PropertyState.AVAILABLE, _db.StateOf(property));
+    }
+
+    [Fact]
+    public async Task RejectsOccupiedPropertyAndClientWithActiveRent()
+    {
+        var first = _db.AddClient("a@x.y");
+        var second = _db.AddClient("b@x.y");
+        var house = _db.AddProperty();
+        var flat = _db.AddProperty("Piso");
+        await RentAsync(first, house);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RentAsync(second, house));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RentAsync(first, flat));
+    }
+
+    [Fact]
+    public async Task PaymentsReduceDebtAndCannotExceedIt()
+    {
+        var client = _db.AddClient("a@x.y");
+        var rent = await RentAsync(client, _db.AddProperty(), 500.10m, monthsAgo: 2);
+        Assert.Equal(1500.30m, _db.DebtOf(client));
+
+        var payment = await PayAsync(rent, 500.10m);
+
+        Assert.Equal(1000.20m, payment.Residue);
+        Assert.Equal(1000.20m, _db.DebtOf(client));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => PayAsync(rent, 1000.21m));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => PayAsync(rent, 0));
+    }
+
+    [Fact]
+    public async Task FinishingKeepsDebtFreesPropertyAndIsFinal()
+    {
+        var client = _db.AddClient("a@x.y");
+        var property = _db.AddProperty();
+        var rent = await RentAsync(client, property, monthsAgo: 2);
+
+        Assert.True(await SetStateAsync(rent, RentState.NOT_ACTIVE));
+
+        Assert.Equal(1500, _db.DebtOf(client));
+        Assert.Equal(PropertyState.AVAILABLE, _db.StateOf(property));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SetStateAsync(rent, RentState.ACTIVE));
+    }
+
+    [Fact]
+    public async Task OnlyFinishedRentsWithoutPaymentsCanBeDeleted()
+    {
+        var client = _db.AddClient("a@x.y");
+        var property = _db.AddProperty();
+        var mistake = await RentAsync(client, property);
+        Assert.False(await DeleteRentAsync(mistake));
+
+        await SetStateAsync(mistake, RentState.NOT_ACTIVE);
+        Assert.True(await DeleteRentAsync(mistake));
+        Assert.Equal(0, _db.DebtOf(client));
+
+        var paid = await RentAsync(client, property);
+        await PayAsync(paid, 500);
+        await SetStateAsync(paid, RentState.NOT_ACTIVE);
+        Assert.False(await DeleteRentAsync(paid));
+    }
+
+    [Fact]
+    public async Task HistoryPreventsDeletingClientsAndProperties()
+    {
+        var client = _db.AddClient("a@x.y");
+        var property = _db.AddProperty();
+        await RentAsync(client, property);
+
+        using var context = _db.CreateContext();
+        Assert.False(await new UserService(context).DeleteUserAsync(client));
+        Assert.False(await new UserService(context).DeleteClientAsync(client));
+        Assert.False(await new PropertyService(context).DeletePropertyAsync(property));
+        Assert.False(await new PropertyService(context).ChangePropertyStateAsync(property, PropertyState.AVAILABLE));
+    }
+}
