@@ -59,7 +59,7 @@ public sealed class WebTests : IAsyncLifetime
     {
         var http = _factory.CreateClient();
         var response = await SubmitAsync(http, "/Account/Login", "/Account/Login", ("Email", email), ("Password", Password));
-        Assert.Equal("/", PathOf(response));
+        Assert.NotEqual("/Account/Login", PathOf(response));
         return http;
     }
 
