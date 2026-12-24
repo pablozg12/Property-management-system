@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-namespace PropertyManagement.models;
+namespace PropertyManagement.Models;
 
     public class Rent{
         [Key]
@@ -9,19 +9,19 @@ namespace PropertyManagement.models;
         public long IdProperty {get; set;}
 
         [ForeignKey("IdProperty")]
-        public Property property {get; set;} = null!;
+        public Property Property {get; set;} = null!;
 
         public long IdClient { get; set; }
 
         [ForeignKey("IdClient")]
         public UserClient Client { get; set; } = null!;
 
-        public DateTime startDate {get; set;}
-        public DateTime finishDate {get; set;}
+        public DateTime StartDate {get; set;}
+        public DateTime FinishDate {get; set;}
 
         // Pago de cada mes
         [Column(TypeName = "decimal(10,2)")]
-        public decimal amount {get; set;}
+        public decimal Amount {get; set;}
 
-        public rentState state {get; set;} = rentState.ACTIVE;
+        public RentState State {get; set;} = RentState.ACTIVE;
     }

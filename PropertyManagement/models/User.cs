@@ -1,25 +1,25 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-namespace PropertyManagement.models;
+namespace PropertyManagement.Models;
 
     public class User{
         [Key]
         public long IdUser {get; set;}
 
         [Required, MaxLength(100)]
-        public string name { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
 
         [Required, MaxLength(100)]
-        public string lastNamePaternal { get; set; } = string.Empty;
+        public string LastNamePaternal { get; set; } = string.Empty;
 
-        public string? lastNameMaternal { get; set; }
+        public string? LastNameMaternal { get; set; }
 
         [MaxLength(20)]
-        public string? phoneNum { get; set; }
+        public string? PhoneNum { get; set; }
 
         [Required, EmailAddress, MaxLength(150)]
-        public string email { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
 
         [Required]
-        public string password { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
     }

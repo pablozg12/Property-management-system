@@ -1,8 +1,8 @@
-namespace PropertyManagement.services;
+namespace PropertyManagement.Services;
 
 using System.Data;
 using Microsoft.EntityFrameworkCore;
-using PropertyManagement.data;
+using PropertyManagement.Data;
 
 // Añade a la deuda las mensualidades nuevas: revisa al arrancar y después cada hora
 public class DebtRefreshService : BackgroundService{
@@ -21,7 +21,7 @@ public class DebtRefreshService : BackgroundService{
         {
             try
             {
-                await refreshAllAsync(stoppingToken);
+                await RefreshAllAsync(stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -32,7 +32,7 @@ public class DebtRefreshService : BackgroundService{
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    private async Task refreshAllAsync(CancellationToken stoppingToken)
+    private async Task RefreshAllAsync(CancellationToken stoppingToken)
     {
         List<long> clientIds;
         using (var scope = _scopeFactory.CreateScope())
@@ -47,7 +47,7 @@ public class DebtRefreshService : BackgroundService{
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
 
             await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, stoppingToken);
-            await DebtCalculator.updateAsync(context, clientId);
+            await DebtCalculator.UpdateAsync(context, clientId);
             await transaction.CommitAsync(stoppingToken);
         }
     }

@@ -1,16 +1,16 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-namespace PropertyManagement.models;
+namespace PropertyManagement.Models;
 
     public class UserClient : User{
 
         [Column(TypeName = "decimal(10,2)")]
-        public decimal debt { get; set; } 
+        public decimal Debt { get; set; } 
 
-        [Required]
-        public string? photoRute { get; set; }
+        // Opcional: todavía no hay pantalla para subir la foto
+        public string? PhotoPath { get; set; }
 
-        public clientState state {get; set;} = clientState.AVAILABLE;
+        public ClientState State {get; set;} = ClientState.AVAILABLE;
 
-        public ICollection<Rent> rents { get; set; } = new List<Rent>();
+        public ICollection<Rent> Rents { get; set; } = new List<Rent>();
     }

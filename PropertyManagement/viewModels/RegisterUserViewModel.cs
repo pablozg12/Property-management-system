@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace PropertyManagement.ViewModels;
 
-// Solo contiene los campos que el formulario puede enviar (evita que se modifiquen debt, state, etc.)
+// Solo contiene los campos que el formulario puede enviar (evita que se modifiquen Debt, State, etc.)
 public class RegisterUserViewModel
 {
     [Display(Name = "Nombre")]

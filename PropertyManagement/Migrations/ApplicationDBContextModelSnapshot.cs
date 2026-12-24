@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using PropertyManagement.data;
+using PropertyManagement.Data;
 
 #nullable disable
 
@@ -22,7 +22,7 @@ namespace PropertyManagement.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
-            modelBuilder.Entity("PropertyManagement.models.Payment", b =>
+            modelBuilder.Entity("PropertyManagement.Models.Payment", b =>
                 {
                     b.Property<long>("IdPayment")
                         .ValueGeneratedOnAdd()
@@ -30,23 +30,23 @@ namespace PropertyManagement.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("IdPayment"));
 
-                    b.Property<long>("IdRent")
-                        .HasColumnType("bigint");
-
-                    b.Property<decimal>("amount")
+                    b.Property<decimal>("Amount")
                         .HasColumnType("decimal(10,2)");
 
-                    b.Property<string>("details")
+                    b.Property<string>("Details")
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<DateTime>("payDate")
+                    b.Property<long>("IdRent")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("PayDate")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<int>("paymethod")
+                    b.Property<int>("PayMethod")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("residue")
+                    b.Property<decimal>("Residue")
                         .HasColumnType("decimal(10,2)");
 
                     b.HasKey("IdPayment");
@@ -56,7 +56,7 @@ namespace PropertyManagement.Migrations
                     b.ToTable("Payments");
                 });
 
-            modelBuilder.Entity("PropertyManagement.models.Property", b =>
+            modelBuilder.Entity("PropertyManagement.Models.Property", b =>
                 {
                     b.Property<long>("IdProperty")
                         .ValueGeneratedOnAdd()
@@ -64,22 +64,22 @@ namespace PropertyManagement.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("IdProperty"));
 
-                    b.Property<string>("description")
+                    b.Property<string>("Description")
                         .HasColumnType("longtext");
 
-                    b.Property<decimal>("monthlyPayment")
+                    b.Property<decimal>("MonthlyPayment")
                         .HasColumnType("decimal(10,2)");
 
-                    b.Property<string>("name")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
-                    b.PrimitiveCollection<string>("photoRutes")
+                    b.PrimitiveCollection<string>("PhotoPaths")
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<int>("state")
+                    b.Property<int>("State")
                         .HasColumnType("int");
 
                     b.HasKey("IdProperty");
@@ -87,7 +87,7 @@ namespace PropertyManagement.Migrations
                     b.ToTable("Properties");
                 });
 
-            modelBuilder.Entity("PropertyManagement.models.Rent", b =>
+            modelBuilder.Entity("PropertyManagement.Models.Rent", b =>
                 {
                     b.Property<long>("IdRent")
                         .ValueGeneratedOnAdd()
@@ -95,22 +95,22 @@ namespace PropertyManagement.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("IdRent"));
 
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime>("FinishDate")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<long>("IdClient")
                         .HasColumnType("bigint");
 
                     b.Property<long>("IdProperty")
                         .HasColumnType("bigint");
 
-                    b.Property<decimal>("amount")
-                        .HasColumnType("decimal(10,2)");
-
-                    b.Property<DateTime>("finishDate")
+                    b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<DateTime>("startDate")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<int>("state")
+                    b.Property<int>("State")
                         .HasColumnType("int");
 
                     b.HasKey("IdRent");
@@ -122,7 +122,7 @@ namespace PropertyManagement.Migrations
                     b.ToTable("Rents");
                 });
 
-            modelBuilder.Entity("PropertyManagement.models.User", b =>
+            modelBuilder.Entity("PropertyManagement.Models.User", b =>
                 {
                     b.Property<long>("IdUser")
                         .ValueGeneratedOnAdd()
@@ -135,36 +135,37 @@ namespace PropertyManagement.Migrations
                         .HasMaxLength(13)
                         .HasColumnType("varchar(13)");
 
-                    b.Property<string>("email")
+                    b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("varchar(150)");
 
-                    b.Property<string>("lastNameMaternal")
+                    b.Property<string>("LastNameMaternal")
                         .HasColumnType("longtext");
 
-                    b.Property<string>("lastNamePaternal")
+                    b.Property<string>("LastNamePaternal")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
-                    b.Property<string>("name")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
-                    b.Property<string>("password")
+                    b.Property<string>("Password")
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<string>("phoneNum")
+                    b.Property<string>("PhoneNum")
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
 
                     b.HasKey("IdUser");
 
-                    b.HasIndex("email")
-                        .IsUnique();
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Users_email");
 
                     b.ToTable("Users");
 
@@ -173,50 +174,49 @@ namespace PropertyManagement.Migrations
                     b.UseTphMappingStrategy();
                 });
 
-            modelBuilder.Entity("PropertyManagement.models.UserAdmin", b =>
+            modelBuilder.Entity("PropertyManagement.Models.UserAdmin", b =>
                 {
-                    b.HasBaseType("PropertyManagement.models.User");
+                    b.HasBaseType("PropertyManagement.Models.User");
 
                     b.HasDiscriminator().HasValue("UserAdmin");
                 });
 
-            modelBuilder.Entity("PropertyManagement.models.UserClient", b =>
+            modelBuilder.Entity("PropertyManagement.Models.UserClient", b =>
                 {
-                    b.HasBaseType("PropertyManagement.models.User");
+                    b.HasBaseType("PropertyManagement.Models.User");
 
-                    b.Property<decimal>("debt")
+                    b.Property<decimal>("Debt")
                         .HasColumnType("decimal(10,2)");
 
-                    b.Property<string>("photoRute")
-                        .IsRequired()
+                    b.Property<string>("PhotoPath")
                         .HasColumnType("longtext");
 
-                    b.Property<int>("state")
+                    b.Property<int>("State")
                         .HasColumnType("int");
 
                     b.HasDiscriminator().HasValue("UserClient");
                 });
 
-            modelBuilder.Entity("PropertyManagement.models.Payment", b =>
+            modelBuilder.Entity("PropertyManagement.Models.Payment", b =>
                 {
-                    b.HasOne("PropertyManagement.models.Rent", "rent")
+                    b.HasOne("PropertyManagement.Models.Rent", "Rent")
                         .WithMany()
                         .HasForeignKey("IdRent")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("rent");
+                    b.Navigation("Rent");
                 });
 
-            modelBuilder.Entity("PropertyManagement.models.Rent", b =>
+            modelBuilder.Entity("PropertyManagement.Models.Rent", b =>
                 {
-                    b.HasOne("PropertyManagement.models.UserClient", "Client")
-                        .WithMany("rents")
+                    b.HasOne("PropertyManagement.Models.UserClient", "Client")
+                        .WithMany("Rents")
                         .HasForeignKey("IdClient")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("PropertyManagement.models.Property", "property")
+                    b.HasOne("PropertyManagement.Models.Property", "Property")
                         .WithMany()
                         .HasForeignKey("IdProperty")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -224,12 +224,12 @@ namespace PropertyManagement.Migrations
 
                     b.Navigation("Client");
 
-                    b.Navigation("property");
+                    b.Navigation("Property");
                 });
 
-            modelBuilder.Entity("PropertyManagement.models.UserClient", b =>
+            modelBuilder.Entity("PropertyManagement.Models.UserClient", b =>
                 {
-                    b.Navigation("rents");
+                    b.Navigation("Rents");
                 });
 #pragma warning restore 612, 618
         }
