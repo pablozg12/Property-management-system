@@ -1,0 +1,36 @@
+name: Pruebas
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Solo necesita leer el código
+permissions:
+  contents: read
+
+# Si subes otro commit al mismo PR, cancela la ejecución anterior
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v5
+
+      - name: Instalar .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Compilar
+        run: dotnet build PropertyManagement.Tests --configuration Release
+
+      - name: Ejecutar las pruebas
+        run: dotnet test PropertyManagement.Tests --configuration Release --no-build
