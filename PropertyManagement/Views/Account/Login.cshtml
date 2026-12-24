@@ -1,39 +1,30 @@
 @model PropertyManagement.ViewModels.LoginViewModel
 
 @{
+    Layout = "_LoginLayout";
     ViewData["Title"] = "Iniciar sesión";
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-5">
-        <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">Iniciar sesión</h4>
-            </div>
-            <div class="card-body">
-                <form asp-action="Login" method="post">
-                    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-                    <input type="hidden" asp-for="ReturnUrl" />
+<form asp-action="Login" method="post" class="login-form">
+    <div asp-validation-summary="ModelOnly" class="login-error" role="alert"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
 
-                    <div class="mb-3">
-                        <label asp-for="Email" class="form-label"></label>
-                        <input asp-for="Email" class="form-control" autocomplete="username" />
-                        <span asp-validation-for="Email" class="text-danger"></span>
-                    </div>
+    <label asp-for="Email"></label>
+    <input asp-for="Email" autocomplete="username" />
+    <span asp-validation-for="Email" class="login-error"></span>
 
-                    <div class="mb-3">
-                        <label asp-for="Password" class="form-label"></label>
-                        <input asp-for="Password" class="form-control" autocomplete="current-password" />
-                        <span asp-validation-for="Password" class="text-danger"></span>
-                    </div>
+    <label asp-for="Password"></label>
+    <input asp-for="Password" autocomplete="current-password" />
+    <span asp-validation-for="Password" class="login-error"></span>
 
-                    <button type="submit" class="btn btn-primary w-100">Entrar</button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
+    <details class="login-help">
+        <summary>¿Olvidaste tu contraseña?</summary>
+        <p>Contacta con el administrador.</p>
+    </details>
+
+    <button type="submit">Iniciar sesión</button>
+</form>
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <partial name="_ValidationScriptsPartial" />
 }
