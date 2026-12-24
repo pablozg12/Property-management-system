@@ -1,10 +1,12 @@
 namespace PropertyManagement.Controllers;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PropertyManagement.services;
 using PropertyManagement.models;
 using PropertyManagement.ViewModels;
 
+[Authorize(Roles = Roles.Admin)]
 public class UsersController : Controller
 {
     private readonly UserService _userService;
@@ -44,19 +46,34 @@ public class UsersController : Controller
     // POST: /Clients/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(UserClient client)
+    public async Task<IActionResult> Create(RegisterUserViewModel model)
     {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var client = new UserClient
+        {
+            name = model.Name,
+            lastNamePaternal = model.LastNamePaternal,
+            lastNameMaternal = model.LastNameMaternal,
+            phoneNum = model.PhoneNum,
+            email = model.Email,
+            password = model.Password
+        };
+
         try
         {
             // Usamos nuestro servicio para registrar aplicando las reglas de negocio
             await _userService.registerClientAsync(client);
             return RedirectToAction(nameof(ListUsers));
         }
-        catch (Exception ex)
+        catch (InvalidOperationException ex)
         {
             // Si hay un error de negocio (ej. email duplicado), lo mostramos en la vista
             ModelState.AddModelError("", ex.Message);
-            return View(client);
+            return View(model);
         }
     }
 }
