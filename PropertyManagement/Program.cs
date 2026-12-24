@@ -26,6 +26,7 @@ builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<PropertyService>();
 builder.Services.AddScoped<RentService>();
 builder.Services.AddScoped<PaymentService>();
+builder.Services.AddHostedService<DebtRefreshService>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>

@@ -32,7 +32,7 @@ public class RentService{
         return await _context.Rents.FindAsync(id);
     }
 
-    //Registrar una renta. rent.amount es el importe total acordado, que se suma a la deuda del cliente
+    //Registrar una renta. rent.amount es el pago mensual: cada mes se suma a la deuda del cliente
     public async Task addRentAsync(Rent rent){
 
         MoneyRules.ensureValid(rent.amount);
@@ -44,7 +44,7 @@ public class RentService{
         // Serializable: evita que dos registros simultáneos renten la misma propiedad
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-        await activateAsync(rent);
+        await reserveAsync(rent);
         _context.Rents.Add(rent);
         await _context.SaveChangesAsync();
 
@@ -75,7 +75,7 @@ public class RentService{
         return true;
     }
 
-    //Cambiar estado de renta y, con ella, la disponibilidad de la propiedad
+    //Finalizar una renta: libera la propiedad y deja de cobrar mensualidades
     public async Task<bool> changeRentStateAsync(long id, rentState newState)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -93,21 +93,27 @@ public class RentService{
 
         if (newState == rentState.ACTIVE)
         {
-            await activateAsync(rent);
+            throw new InvalidOperationException("Una renta finalizada no se puede reactivar. Registra una nueva.");
         }
-        else
+
+        rent.state = newState;
+        rent.property.state = propertyState.AVAILABLE;
+
+        // finishDate es el primer día sin cobro: se usa mañana para no anular una mensualidad que toque hoy
+        var tomorrow = DateTime.Today.AddDays(1);
+        if (rent.finishDate > tomorrow)
         {
-            rent.state = newState;
-            rent.property.state = propertyState.AVAILABLE;
+            rent.finishDate = tomorrow;
         }
 
         await _context.SaveChangesAsync();
+        await DebtCalculator.updateAsync(_context, rent.IdClient);
         await transaction.CommitAsync();
         return true;
     }
 
     // Comprueba que cliente y propiedad estén libres y marca la propiedad como ocupada
-    private async Task activateAsync(Rent rent)
+    private async Task reserveAsync(Rent rent)
     {
         if (!await _context.Clients.AnyAsync(c => c.IdUser == rent.IdClient))
         {

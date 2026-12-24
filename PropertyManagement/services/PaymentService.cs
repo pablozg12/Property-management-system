@@ -25,8 +25,7 @@ public class PaymentService{
             throw new InvalidOperationException("La renta no existe.");
         }
 
-        var paid = await _context.Payments.Where(p => p.IdRent == rent.IdRent).SumAsync(p => p.amount);
-        var balance = rent.amount - paid;
+        var balance = await DebtCalculator.getBalanceAsync(_context, rent);
 
         if (payment.amount > balance)
         {

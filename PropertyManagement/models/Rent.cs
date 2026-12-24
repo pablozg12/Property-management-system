@@ -19,6 +19,7 @@ namespace PropertyManagement.models;
         public DateTime startDate {get; set;}
         public DateTime finishDate {get; set;}
 
+        // Pago de cada mes
         [Column(TypeName = "decimal(10,2)")]
         public decimal amount {get; set;}
 
