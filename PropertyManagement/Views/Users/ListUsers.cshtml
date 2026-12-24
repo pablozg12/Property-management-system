@@ -1,0 +1,46 @@
+﻿@model IEnumerable<PropertyManagement.ViewModels.UserListItemViewModel>
+
+@{
+    ViewData["Title"] = "Lista General de Usuarios";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Gestión General de Usuarios</h2>
+        <div>
+            <a asp-controller="Users" asp-action="Create" class="btn btn-success btn-sm">+ Nuevo Uusario</a>
+        </div>
+    </div>
+
+    <table class="table table-striped table-hover shadow-sm">
+        <thead class="table-dark">
+            <tr>
+                <th>Nombre Completo</th>
+                <th>Correo Electrónico</th>
+                <th>Teléfono</th>
+                <th>Rol / Tipo</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model)
+            {
+                <tr>
+                    <td>@user.Name @user.LastNamePaternal @user.LastNameMaternal</td>
+                    <td>@user.Email</td>
+                    <td>@user.PhoneNum</td>
+                    <td>
+                        <!-- Identificamos el tipo de objeto gracias al polimorfismo de EF Core -->
+                        @if (user.Role == "Administrador")
+                        {
+                            <span class="badge bg-danger">Administrador</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">Cliente</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PropertyManagement.data;
+using PropertyManagement.services;
 using DotNetEnv;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +18,12 @@ builder.Services.AddDbContext<ApplicationDBContext>(options => options.UseMySql(
 
 // Add services to the container.
 builder.Services.AddRazorPages();
+builder.Services.AddControllersWithViews();
+
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<PropertyService>();
+builder.Services.AddScoped<RentService>();
+builder.Services.AddScoped<PaymentService>();
 
 var app = builder.Build();
 
@@ -33,6 +40,8 @@ app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthorization();
+
+app.MapControllerRoute(name: "default",pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.MapStaticAssets();
 app.MapRazorPages()

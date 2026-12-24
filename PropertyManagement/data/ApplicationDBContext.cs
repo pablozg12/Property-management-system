@@ -16,5 +16,16 @@ namespace PropertyManagement.data
         public DbSet<Property> Properties { get; set; } = null!;
         public DbSet<Rent> Rents { get; set; } = null!;
         public DbSet<Payment> Payments { get; set; } = null!;
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<User>()
+                .HasDiscriminator<string>("Discriminator")
+                .HasValue<User>("User")             // Tipo base si aplica
+                .HasValue<UserClient>("UserClient") // O como se llame tu clase de cliente
+                .HasValue<UserAdmin>("UserAdmin");  // El discriminador exacto que pusiste en la BD
+        }
     }
 }
