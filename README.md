@@ -61,7 +61,11 @@ Registration of properties with their monthly payment and availability. A proper
 
 ### Rents
 
-Links a client to a property for a period of time. Each client and each property can only have one active rent. When a rent ends, the property becomes available again.
+Links a client to a property for a period of at least 6 months. When the contract starts, the client pays twice the monthly amount: the first month plus a deposit. Each client and each property can only have one active rent. When a rent ends, the property becomes available again.
+
+### Deposits
+
+The deposit equals one monthly payment and does not count toward the debt. If the rent is cancelled before 6 months, the client loses it. From 6 months on, the property is evaluated and any damage, electricity, water and cleaning costs are deducted; the rest is returned to the client.
 
 ### Payments and debts
 
@@ -75,6 +79,7 @@ A client's debt is the sum of the monthly charges minus the payments. Each month
 | Users | Done | Create and list |
 | Properties | Done | Pending |
 | Rents | Done | Pending |
+| Deposits | Done | Pending |
 | Payments and debts | Done | Pending |
 | Reports | Pending | Pending |
 

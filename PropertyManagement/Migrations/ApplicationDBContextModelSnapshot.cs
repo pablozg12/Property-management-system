@@ -22,6 +22,34 @@ namespace PropertyManagement.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("PropertyManagement.Models.DepositDeduction", b =>
+                {
+                    b.Property<long>("IdDeduction")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("IdDeduction"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("Concept")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<long>("IdRent")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("IdDeduction");
+
+                    b.HasIndex("IdRent");
+
+                    b.ToTable("DepositDeductions");
+                });
+
             modelBuilder.Entity("PropertyManagement.Models.Payment", b =>
                 {
                     b.Property<long>("IdPayment")
@@ -97,6 +125,15 @@ namespace PropertyManagement.Migrations
 
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("Deposit")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("DepositRefund")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime?>("DepositSettledAt")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<DateTime>("FinishDate")
                         .HasColumnType("datetime(6)");
@@ -197,6 +234,17 @@ namespace PropertyManagement.Migrations
                     b.HasDiscriminator().HasValue("UserClient");
                 });
 
+            modelBuilder.Entity("PropertyManagement.Models.DepositDeduction", b =>
+                {
+                    b.HasOne("PropertyManagement.Models.Rent", "Rent")
+                        .WithMany("DepositDeductions")
+                        .HasForeignKey("IdRent")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Rent");
+                });
+
             modelBuilder.Entity("PropertyManagement.Models.Payment", b =>
                 {
                     b.HasOne("PropertyManagement.Models.Rent", "Rent")
@@ -225,6 +273,11 @@ namespace PropertyManagement.Migrations
                     b.Navigation("Client");
 
                     b.Navigation("Property");
+                });
+
+            modelBuilder.Entity("PropertyManagement.Models.Rent", b =>
+                {
+                    b.Navigation("DepositDeductions");
                 });
 
             modelBuilder.Entity("PropertyManagement.Models.UserClient", b =>

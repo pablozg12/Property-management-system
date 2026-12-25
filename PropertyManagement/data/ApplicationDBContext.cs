@@ -16,6 +16,7 @@ namespace PropertyManagement.Data
         public DbSet<Property> Properties { get; set; } = null!;
         public DbSet<Rent> Rents { get; set; } = null!;
         public DbSet<Payment> Payments { get; set; } = null!;
+        public DbSet<DepositDeduction> DepositDeductions { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -43,6 +44,12 @@ namespace PropertyManagement.Data
                 .HasOne(p => p.Rent)
                 .WithMany()
                 .HasForeignKey(p => p.IdRent)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DepositDeduction>()
+                .HasOne(d => d.Rent)
+                .WithMany(r => r.DepositDeductions)
+                .HasForeignKey(d => d.IdRent)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<User>()
