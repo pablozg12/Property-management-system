@@ -20,25 +20,32 @@ public static class DebtCalculator{
         return months;
     }
 
-    // Lo que se debe hoy de una renta: mensualidades cobradas menos pagos
+    // Parte de los descuentos que no cubre el depósito: se cobra al cliente.
+    // Requiere tener cargados los DepositDeductions de la renta
+    private static decimal DepositExcess(Rent rent) =>
+        Math.Max(0, rent.DepositDeductions.Sum(d => d.Amount) - rent.Deposit);
+
+    // Lo que se debe hoy de una renta: mensualidades cobradas y exceso del depósito, menos pagos
     public static async Task<decimal> GetBalanceAsync(ApplicationDBContext context, Rent rent)
     {
         var paid = await context.Payments.Where(p => p.IdRent == rent.IdRent).SumAsync(p => p.Amount);
-        return MonthsDue(rent, DateTime.Today) * rent.Amount - paid;
+        await context.Entry(rent).Collection(r => r.DepositDeductions).LoadAsync();
+        return MonthsDue(rent, DateTime.Today) * rent.Amount + DepositExcess(rent) - paid;
     }
 
-    // Lo máximo que se puede pagar: todas las mensualidades del contrato menos lo ya pagado
+    // Lo máximo que se puede pagar: todas las mensualidades del contrato y el exceso del depósito, menos lo ya pagado
     public static async Task<decimal> GetRemainingTotalAsync(ApplicationDBContext context, Rent rent)
     {
         var paid = await context.Payments.Where(p => p.IdRent == rent.IdRent).SumAsync(p => p.Amount);
-        return MonthsDue(rent, rent.FinishDate) * rent.Amount - paid;
+        await context.Entry(rent).Collection(r => r.DepositDeductions).LoadAsync();
+        return MonthsDue(rent, rent.FinishDate) * rent.Amount + DepositExcess(rent) - paid;
     }
 
     // Recalcula entera la deuda del cliente para que nunca se descuadre
     public static async Task UpdateAsync(ApplicationDBContext context, long clientId)
     {
-        var rents = await context.Rents.Where(r => r.IdClient == clientId).ToListAsync();
-        var charged = rents.Sum(r => MonthsDue(r, DateTime.Today) * r.Amount);
+        var rents = await context.Rents.Include(r => r.DepositDeductions).Where(r => r.IdClient == clientId).ToListAsync();
+        var charged = rents.Sum(r => MonthsDue(r, DateTime.Today) * r.Amount + DepositExcess(r));
         var paid = await context.Payments.Where(p => p.Rent.IdClient == clientId).SumAsync(p => p.Amount);
 
         var client = await context.Clients.FirstAsync(c => c.IdUser == clientId);

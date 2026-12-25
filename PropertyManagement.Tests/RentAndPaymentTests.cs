@@ -178,12 +178,20 @@ public sealed class RentAndPaymentTests : IDisposable
     }
 
     [Fact]
-    public async Task DeductionsAboveTheDepositRefundNothing()
+    public async Task DeductionsAboveTheDepositAreChargedToTheClient()
     {
-        var rent = await RentAsync(_db.AddClient("a@x.y"), _db.AddProperty(), monthsAgo: 7);
+        var client = _db.AddClient("a@x.y");
+        var rent = await RentAsync(client, _db.AddProperty(), monthsAgo: 7);
+        await PayAsync(rent, 3500); // al corriente
         await SetStateAsync(rent, RentState.NOT_ACTIVE);
 
-        Assert.Equal(0, await SettleAsync(rent, (DeductionConcept.DAMAGE, 900)));
+        Assert.Equal(0, await SettleAsync(rent, (DeductionConcept.DAMAGE, 600), (DeductionConcept.WATER, 300)));
+
+        Assert.Equal(400, _db.DebtOf(client)); // 900 de descuentos menos 500 de depósito
+        await Assert.ThrowsAsync<InvalidOperationException>(() => PayAsync(rent, 400.01m));
+        var payment = await PayAsync(rent, 400);
+        Assert.Equal(0, payment.Residue);
+        Assert.Equal(0, _db.DebtOf(client));
     }
 
     [Fact]

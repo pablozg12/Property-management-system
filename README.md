@@ -65,11 +65,11 @@ Links a client to a property for a period of at least 6 months. When the contrac
 
 ### Deposits
 
-The deposit equals one monthly payment and does not count toward the debt. If the rent is cancelled before 6 months, the client loses it. From 6 months on, the property is evaluated and any damage, electricity, water and cleaning costs are deducted; the rest is returned to the client.
+The deposit equals one monthly payment and does not count toward the debt. If the rent is cancelled before 6 months, the client loses it. From 6 months on, the property is evaluated and any damage, electricity, water and cleaning costs are deducted; the rest is returned to the client. If the costs exceed the deposit, the difference is added to the client's debt.
 
 ### Payments and debts
 
-A client's debt is the sum of the monthly charges minus the payments. Each month is charged in advance, on the same day of the month the rent started. Partial and advance payments are accepted, up to the contract total. A negative debt means the client has credit.
+A client's debt is the sum of the monthly charges, plus any costs not covered by the deposit, minus the payments. Each month is charged in advance, on the same day of the month the rent started. Partial and advance payments are accepted, up to the contract total. A negative debt means the client has credit.
 
 ## Project status
 

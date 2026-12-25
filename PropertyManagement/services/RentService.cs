@@ -169,11 +169,12 @@ public class RentService{
             _context.DepositDeductions.Add(deduction);
         }
 
-        // Si los descuentos superan el depósito, no se devuelve nada
+        // Si los descuentos superan el depósito, no se devuelve nada y la diferencia se suma a la deuda
         rent.DepositRefund = Math.Max(0, rent.Deposit - deductions.Sum(d => d.Amount));
         rent.DepositSettledAt = DateTime.Now;
 
         await _context.SaveChangesAsync();
+        await DebtCalculator.UpdateAsync(_context, rent.IdClient);
         await transaction.CommitAsync();
         return rent.DepositRefund;
     }
