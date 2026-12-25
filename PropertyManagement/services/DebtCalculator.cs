@@ -27,6 +27,13 @@ public static class DebtCalculator{
         return MonthsDue(rent, DateTime.Today) * rent.Amount - paid;
     }
 
+    // Lo máximo que se puede pagar: todas las mensualidades del contrato menos lo ya pagado
+    public static async Task<decimal> GetRemainingTotalAsync(ApplicationDBContext context, Rent rent)
+    {
+        var paid = await context.Payments.Where(p => p.IdRent == rent.IdRent).SumAsync(p => p.Amount);
+        return MonthsDue(rent, rent.FinishDate) * rent.Amount - paid;
+    }
+
     // Recalcula entera la deuda del cliente para que nunca se descuadre
     public static async Task UpdateAsync(ApplicationDBContext context, long clientId)
     {

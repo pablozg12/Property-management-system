@@ -27,9 +27,10 @@ public class PaymentService{
 
         var balance = await DebtCalculator.GetBalanceAsync(_context, rent);
 
-        if (payment.Amount > balance)
-        {
-            throw new InvalidOperationException($"El pago supera el saldo pendiente ({balance:0.00}).");
+        var remaining = await DebtCalculator.GetRemainingTotalAsync(_context, rent);
+
+        if (payment.Amount > remaining){
+            throw new InvalidOperationException($"El pago supera lo que falta por pagar del contrato ({remaining:0.00}).");
         }
 
         payment.Residue = balance - payment.Amount;

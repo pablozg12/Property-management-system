@@ -89,7 +89,7 @@ public sealed class RentAndPaymentTests : IDisposable
 
         Assert.Equal(1000.20m, payment.Residue);
         Assert.Equal(1000.20m, _db.DebtOf(client));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => PayAsync(rent, 1000.21m));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => PayAsync(rent, 5501.11m));
         await Assert.ThrowsAsync<InvalidOperationException>(() => PayAsync(rent, 0));
     }
 
@@ -137,5 +137,19 @@ public sealed class RentAndPaymentTests : IDisposable
         Assert.False(await new UserService(context).DeleteClientAsync(client));
         Assert.False(await new PropertyService(context).DeletePropertyAsync(property));
         Assert.False(await new PropertyService(context).ChangePropertyStateAsync(property, PropertyState.AVAILABLE));
+    }
+
+    [Fact]
+    public async Task AdvancePaymentsLeaveCreditUpToTheContractTotal(){
+        var client = _db.AddClient("a@x.y");
+        var rent = await RentAsync(client, _db.AddProperty()); // 12 meses de 500
+
+        var payment = await PayAsync(rent, 1500); // el mes actual y dos por adelantado
+
+        Assert.Equal(-1000, payment.Residue);
+        Assert.Equal(-1000, _db.DebtOf(client));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => PayAsync(rent, 4500.01m));
+        await PayAsync(rent, 4500);
+        Assert.Equal(-5500, _db.DebtOf(client));
     }
 }
