@@ -1,22 +1,154 @@
-# Property-management-system
+# Property management system
 
-### Clean and build
-- dotnet clean
-- dotnet build
+A web system for managing rental properties. It handles user accounts and contains the rules that track which client rents each property, how much they owe and what they have paid.
 
-### Run the project
-- dotnet run
+## Technologies
 
-### Run the tests
-From the repository root. They use temporary SQLite databases, so MySQL and `.env` are not needed.
-- dotnet test PropertyManagement.Tests
+- ASP.NET Core MVC on .NET 10
+- Entity Framework Core 9
+- MySQL 8 or MariaDB
+- Razor and Bootstrap 5
+- xUnit and SQLite for testing
+- GitHub Actions to run the tests on every pull request
 
-### Create the DATABASE
-- dotnet ef database update
+## Architecture
 
-Run it again after pulling new migrations. The email index fails if there are users with a repeated email: fix those first.
+The system is a monolithic application organized in layers, following the MVC pattern. Each layer has a single responsibility.
 
-### First administrator
-Every page requires a login. Before the first run, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`: the
-administrator is created on startup if there is none yet. Remove `ADMIN_PASSWORD` from `.env` afterwards.
-Old plain text passwords are hashed on startup and keep working.
+```mermaid
+flowchart TD
+    N[Browser] --> A[Authentication and permissions]
+    A --> C[Controllers]
+    C --> V[Views]
+    V --> N
+    C --> S[Services]
+    S --> D[Entity Framework Core]
+    D --> B[(MySQL)]
+    T[Hourly debt update] --> D
+```
+
+| Layer | Folder | Responsibility |
+|---|---|---|
+| Presentation | `Views`, `Pages`, `wwwroot` | Screens, styles and images |
+| Control | `controllers` | Receive requests and validate forms |
+| Screen data | `viewModels` | Define the data that screens send and receive |
+| Business | `services` | Apply the system rules |
+| Data access | `data`, `Migrations` | Connect to the database and define its tables |
+| Entities | `models` | Represent the stored data |
+
+### Request flow
+
+1. The browser sends a request.
+2. The system checks the user's session and permissions.
+3. The controller validates the received data.
+4. The service applies the business rules.
+5. Entity Framework Core reads or saves the data in MySQL.
+6. The view displays the result.
+
+## Modules
+
+### Access and profile
+
+Login, logout and access to the user's own profile, with two account types: administrator and client. Passwords are stored hashed, and sessions last 8 hours.
+
+### Users
+
+Creation and listing of clients and administrators. Only administrators have access, and email addresses must be unique.
+
+### Properties
+
+Registration of properties with their monthly payment and availability. A property with registered rents cannot be deleted.
+
+### Rents
+
+Links a client to a property for a period of at least 6 months. When the contract starts, the client pays twice the monthly amount: the first month plus a deposit. Each client and each property can only have one active rent. When a rent ends, the property becomes available again.
+
+### Deposits
+
+The deposit equals one monthly payment and does not count toward the debt. If the rent is cancelled before 6 months, the client loses it. From 6 months on, the property is evaluated and any damage, electricity, water and cleaning costs are deducted; the rest is returned to the client. If the costs exceed the deposit, the difference is added to the client's debt.
+
+### Payments and debts
+
+A client's debt is the sum of the monthly charges, plus any costs not covered by the deposit, minus the payments. Each month is charged in advance, on the same day of the month the rent started. Partial and advance payments are accepted, up to the contract total. A negative debt means the client has credit.
+
+## Project status
+
+| Module | Business rules | Screens |
+|---|---|---|
+| Access and profile | Done | Done |
+| Users | Done | Create and list |
+| Properties | Done | Pending |
+| Rents | Done | Pending |
+| Deposits | Done | Pending |
+| Payments and debts | Done | Pending |
+| Reports | Pending | Pending |
+
+## Installation
+
+### Requirements
+
+- .NET 10 SDK
+- MySQL 8 or MariaDB, running
+
+### 1. Download the project
+
+```bash
+git clone https://github.com/pablozg12/Property-management-system.git
+cd Property-management-system/PropertyManagement
+```
+
+### 2. Configure the environment
+
+Create a `.env` file in the `PropertyManagement` folder, based on `.env.example`:
+
+```text
+DB_SERVER=localhost
+DB_NAME=property_db
+DB_PORT=3306
+DB_USER=your_user
+DB_PASSWORD=your_password
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+```
+
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` create the first administrator on startup, if there is none yet. The password must have at least 8 characters. Remove `ADMIN_PASSWORD` from the file after the first run.
+
+### 3. Create the database
+
+```bash
+dotnet tool install --global dotnet-ef --version "10.*"
+dotnet restore
+dotnet ef database update
+```
+
+Run the last command again after downloading changes that include new migrations.
+
+### 4. Run the application
+
+```bash
+dotnet run
+```
+
+The application will be available at http://localhost:5136.
+
+## Tests
+
+Run this command from the repository root. It does not need MySQL or the `.env` file.
+
+```bash
+dotnet test PropertyManagement.Tests
+```
+
+## Other commands
+
+From the `PropertyManagement` folder:
+
+| Command | Purpose |
+|---|---|
+| `dotnet build` | Build the project |
+| `dotnet clean` | Delete the build files |
+| `dotnet watch` | Run the application and apply changes while you work |
+| `dotnet ef database drop` | Delete the database and all its data |
+
+## Author
+Pablo Zamora

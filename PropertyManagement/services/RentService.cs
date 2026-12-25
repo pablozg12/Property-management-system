@@ -6,6 +6,9 @@ using PropertyManagement.Data;
 using PropertyManagement.Models;
 
 public class RentService{
+    // Duración mínima del contrato. Si se cancela antes, el cliente pierde el depósito
+    public const int MinimumMonths = 6;
+
     private readonly ApplicationDBContext _context;
 
     public RentService(ApplicationDBContext context){
@@ -32,20 +35,33 @@ public class RentService{
         return await _context.Rents.FindAsync(id);
     }
 
-    // Registrar una renta. rent.Amount es el pago mensual: cada mes se suma a la deuda del cliente
-    public async Task AddRentAsync(Rent rent){
+    // Registrar una renta. rent.Amount es el pago mensual: cada mes se suma a la deuda del cliente.
+    // Al firmar se paga el doble: el primer mes (queda como pago) y un depósito del mismo importe
+    public async Task AddRentAsync(Rent rent, PayMethod payMethod){
 
         MoneyRules.EnsureValid(rent.Amount);
 
-        if(rent.FinishDate <= rent.StartDate){
-            throw new InvalidOperationException("La fecha final debe ser posterior a la inicial.");
+        if(rent.FinishDate.Date < rent.StartDate.Date.AddMonths(MinimumMonths)){
+            throw new InvalidOperationException($"El contrato debe durar al menos {MinimumMonths} meses.");
         }
 
         // Serializable: evita que dos registros simultáneos renten la misma propiedad
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         await ReserveAsync(rent);
+        rent.Deposit = rent.Amount;
+        rent.DepositRefund = 0;
+        rent.DepositSettledAt = null;
         _context.Rents.Add(rent);
+        _context.Payments.Add(new Payment
+        {
+            Rent = rent,
+            Amount = rent.Amount,
+            Residue = (DebtCalculator.MonthsDue(rent, DateTime.Today) - 1) * rent.Amount,
+            PayDate = DateTime.Now,
+            PayMethod = payMethod,
+            Details = "Primer mes"
+        });
         await _context.SaveChangesAsync();
 
         await DebtCalculator.UpdateAsync(_context, rent.IdClient);
@@ -75,7 +91,8 @@ public class RentService{
         return true;
     }
 
-    // Finalizar una renta: libera la propiedad y deja de cobrar mensualidades
+    // Finalizar una renta: libera la propiedad y deja de cobrar mensualidades.
+    // Antes de los 6 meses se pierde el depósito; después queda pendiente de liquidar con SettleDepositAsync
     public async Task<bool> ChangeRentStateAsync(long id, RentState newState)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -99,6 +116,12 @@ public class RentService{
         rent.State = newState;
         rent.Property.State = PropertyState.AVAILABLE;
 
+        if (DateTime.Today < rent.StartDate.Date.AddMonths(MinimumMonths))
+        {
+            rent.DepositRefund = 0;
+            rent.DepositSettledAt = DateTime.Now;
+        }
+
         // FinishDate es el primer día sin cobro: se usa mañana para no anular una mensualidad que toque hoy
         var tomorrow = DateTime.Today.AddDays(1);
         if (rent.FinishDate > tomorrow)
@@ -110,6 +133,50 @@ public class RentService{
         await DebtCalculator.UpdateAsync(_context, rent.IdClient);
         await transaction.CommitAsync();
         return true;
+    }
+
+    // Liquidar el depósito tras evaluar el departamento (daños, luz, agua y limpieza).
+    // Devuelve el importe que hay que entregar al cliente
+    public async Task<decimal> SettleDepositAsync(long id, List<DepositDeduction> deductions)
+    {
+        foreach (var deduction in deductions)
+        {
+            MoneyRules.EnsureValid(deduction.Amount);
+        }
+
+        // Serializable: evita liquidar dos veces el mismo depósito
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        var rent = await _context.Rents.FindAsync(id);
+        if (rent == null)
+        {
+            throw new InvalidOperationException("La renta no existe.");
+        }
+
+        if (rent.State == RentState.ACTIVE)
+        {
+            throw new InvalidOperationException("Finaliza la renta antes de liquidar el depósito.");
+        }
+
+        if (rent.DepositSettledAt != null)
+        {
+            throw new InvalidOperationException("El depósito ya está liquidado.");
+        }
+
+        foreach (var deduction in deductions)
+        {
+            deduction.IdRent = id;
+            _context.DepositDeductions.Add(deduction);
+        }
+
+        // Si los descuentos superan el depósito, no se devuelve nada y la diferencia se suma a la deuda
+        rent.DepositRefund = Math.Max(0, rent.Deposit - deductions.Sum(d => d.Amount));
+        rent.DepositSettledAt = DateTime.Now;
+
+        await _context.SaveChangesAsync();
+        await DebtCalculator.UpdateAsync(_context, rent.IdClient);
+        await transaction.CommitAsync();
+        return rent.DepositRefund;
     }
 
     // Comprueba que cliente y propiedad estén libres y marca la propiedad como ocupada
