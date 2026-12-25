@@ -107,8 +107,8 @@ DB_NAME=property_db
 DB_PORT=3306
 DB_USER=your_user
 DB_PASSWORD=your_password
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=a_secure_password
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
 ```
 
 `ADMIN_EMAIL` and `ADMIN_PASSWORD` create the first administrator on startup, if there is none yet. The password must have at least 8 characters. Remove `ADMIN_PASSWORD` from the file after the first run.
