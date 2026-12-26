@@ -20,6 +20,12 @@ public class UserService{
         return await _context.Users.ToListAsync();
     }
 
+    // Obtener los clientes con sus rentas y propiedades
+    public async Task<List<UserClient>> GetClientsAsync()
+    {
+        return await _context.Clients.Include(c => c.Rents).ThenInclude(r => r.Property).ToListAsync();
+    }
+
     // Buscar un usuario por ID
     public async Task<User?> GetUserByIdAsync(long id)
     {
@@ -136,6 +142,31 @@ public class UserService{
         }
 
         _context.Clients.Remove(client);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    // Editar los datos de contacto de un cliente. El correo es también su usuario para iniciar sesión
+    public async Task<bool> UpdateClientAsync(UserClient changes)
+    {
+        var client = await _context.Clients.FindAsync(changes.IdUser);
+        if (client == null)
+        {
+            return false;
+        }
+
+        var email = changes.Email.Trim();
+        if (await _context.Users.AnyAsync(u => u.Email == email && u.IdUser != client.IdUser))
+        {
+            throw new InvalidOperationException("El correo ya está registrado.");
+        }
+
+        client.Name = changes.Name;
+        client.LastNamePaternal = changes.LastNamePaternal;
+        client.LastNameMaternal = changes.LastNameMaternal;
+        client.PhoneNum = changes.PhoneNum;
+        client.Email = email;
+
         await _context.SaveChangesAsync();
         return true;
     }

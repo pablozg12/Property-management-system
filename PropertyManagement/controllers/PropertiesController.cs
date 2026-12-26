@@ -102,6 +102,25 @@ public class PropertiesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // POST: /Properties/Delete
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(long id)
+    {
+        var photos = (await _propertyService.GetPropertyByIdAsync(id))?.PhotoPaths.ToList() ?? [];
+
+        if (await _propertyService.DeletePropertyAsync(id))
+        {
+            photos.ForEach(_photos.Delete);
+        }
+        else
+        {
+            TempData["Error"] = "No se pudo eliminar: la propiedad no existe o tiene rentas registradas.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
     private async Task<IActionResult> ShowFormAsync(PropertyFormViewModel form)
     {
         return View(nameof(Index), new PropertyListViewModel { Cards = await GetCardsAsync(), Form = form, ShowForm = true });
@@ -111,6 +130,7 @@ public class PropertiesController : Controller
     {
         var properties = await _propertyService.GetAllPropertiesAsync();
         var rentedIds = await _propertyService.GetRentedPropertyIdsAsync();
+        var historyIds = await _propertyService.GetPropertyIdsWithHistoryAsync();
 
         return properties.OrderBy(p => p.Name).Select(p => new PropertyCardViewModel
         {
@@ -121,7 +141,8 @@ public class PropertiesController : Controller
             Description = p.Description,
             Photo = p.PhotoPaths.FirstOrDefault(),
             IsAvailable = p.State == PropertyState.AVAILABLE,
-            HasActiveRent = rentedIds.Contains(p.IdProperty)
+            HasActiveRent = rentedIds.Contains(p.IdProperty),
+            HasHistory = historyIds.Contains(p.IdProperty)
         }).ToList();
     }
 }

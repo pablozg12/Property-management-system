@@ -99,6 +99,16 @@ public sealed class RentAndPaymentTests : IDisposable
     }
 
     [Fact]
+    public async Task UnavailableClientsCannotRent()
+    {
+        var client = _db.AddClient("a@x.y");
+        using var context = _db.CreateContext();
+        await new UserService(context).ChangeClientStateAsync(client, ClientState.NOT_AVAILABLE);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RentAsync(client, _db.AddProperty()));
+    }
+
+    [Fact]
     public async Task PaymentsReduceDebtAndCannotExceedIt()
     {
         var client = _db.AddClient("a@x.y");

@@ -12,4 +12,7 @@ public class PropertyCardViewModel
     public string? Photo { get; set; }
     public bool IsAvailable { get; set; }
     public bool HasActiveRent { get; set; }
+
+    // Con rentas en el historial no se puede eliminar
+    public bool HasHistory { get; set; }
 }
