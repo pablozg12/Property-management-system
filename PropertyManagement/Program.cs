@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using PropertyManagement.Data;
 using PropertyManagement.Services;
 using DotNetEnv;
@@ -33,6 +34,8 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<PropertyService>();
 builder.Services.AddScoped<RentService>();
+var uploadsFolder = Path.Combine(builder.Environment.ContentRootPath, "uploads");
+builder.Services.AddSingleton(new PhotoStorage(uploadsFolder));
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddHostedService<DebtRefreshService>();
 
@@ -70,6 +73,13 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Fotos subidas. Van después de UseAuthorization para que también requieran iniciar sesión
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsFolder),
+    RequestPath = "/uploads"
+});
 
 app.MapControllerRoute(name: "default",pattern: "{controller=Home}/{action=Index}/{id?}");
 

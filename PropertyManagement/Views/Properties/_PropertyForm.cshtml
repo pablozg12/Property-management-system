@@ -1,0 +1,58 @@
+@model PropertyManagement.ViewModels.PropertyListViewModel
+
+@{
+    var photo = Model.Cards.FirstOrDefault(c => c.Id == Model.Form.Id)?.Photo;
+}
+
+<div class="modal fade" id="propertyModal" tabindex="-1" aria-labelledby="propertyModalTitle" aria-hidden="true" data-show="@(Model.ShowForm ? "true" : "false")">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form asp-action="Save" method="post" enctype="multipart/form-data" class="modal-content property-form">
+            <h2 id="propertyModalTitle" class="property-form-title">@(Model.Form.Id == null ? "Agregar propiedad" : "Editar propiedad")</h2>
+
+            <div class="property-form-body">
+                <div asp-validation-summary="ModelOnly" class="property-form-errors"></div>
+                <input type="hidden" asp-for="Form.Id" />
+
+                <div class="property-form-top">
+                    <div>
+                        <label class="photo-picker">
+                            <img id="photoPreview" src="@photo" alt="Foto de la propiedad" hidden="@(photo == null)" />
+                            <span class="photo-picker-text">Elegir foto</span>
+                            <input type="file" asp-for="Form.Photo" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+                        </label>
+                        <span asp-validation-for="Form.Photo"></span>
+                    </div>
+
+                    <div class="property-form-fields">
+                        <div>
+                            <label asp-for="Form.Name">Nombre</label>
+                            <input asp-for="Form.Name" maxlength="100" required />
+                            <span asp-validation-for="Form.Name"></span>
+                        </div>
+                        <div>
+                            <label asp-for="Form.Type">Tipo</label>
+                            <select asp-for="Form.Type" asp-items="Html.GetEnumSelectList<PropertyManagement.Models.PropertyType>()" required>
+                                <option value="">Elegir</option>
+                            </select>
+                            <span asp-validation-for="Form.Type"></span>
+                        </div>
+                        <div>
+                            <label asp-for="Form.MonthlyPayment">Monto/mes ($)</label>
+                            <input asp-for="Form.MonthlyPayment" type="number" min="0.01" max="99999999.99" step="0.01" required />
+                            <span asp-validation-for="Form.MonthlyPayment"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <label asp-for="Form.Description">Descripción</label>
+                <textarea asp-for="Form.Description" rows="3" maxlength="1000" required></textarea>
+                <span asp-validation-for="Form.Description"></span>
+
+                <div class="property-form-buttons">
+                    <button type="button" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit">Guardar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

@@ -9,6 +9,8 @@ namespace PropertyManagement.Models;
         [Required, MaxLength(100)]
         public string Name { get; set; } = string.Empty;
 
+        public PropertyType Type { get; set; }
+
         [Column(TypeName = "decimal(10,2)")]
         public decimal MonthlyPayment { get; set; }
 

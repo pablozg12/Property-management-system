@@ -110,6 +110,9 @@ namespace PropertyManagement.Migrations
                     b.Property<int>("State")
                         .HasColumnType("int");
 
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
                     b.HasKey("IdProperty");
 
                     b.ToTable("Properties");
