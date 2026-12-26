@@ -46,29 +46,32 @@
             </div>
         </nav>
     </header>
-    @if (User.IsInRole(PropertyManagement.Models.Roles.Admin))
+    @if (User.Identity?.IsAuthenticated == true)
     {
-        var section = ViewContext.RouteData.Values["controller"]?.ToString();
+        @if (User.IsInRole(PropertyManagement.Models.Roles.Admin))
+        {
+            var section = ViewContext.RouteData.Values["controller"]?.ToString();
 
-        <div class="offcanvas offcanvas-end side-menu" tabindex="-1" id="sideMenu" aria-label="Menú de administración" data-bs-scroll="true">
-            <nav>
-                <span class="side-menu-item disabled">Administrar rentas</span>
-                <a class="side-menu-item @(section == "Properties" ? "active" : "")" asp-controller="Properties" asp-action="Index">Administrar propiedades</a>
-                <a class="side-menu-item @(section == "Users" ? "active" : "")" asp-controller="Users" asp-action="ListUsers">Administrar clientes</a>
-                <a class="side-menu-item @(section == "Admins" ? "active" : "")" asp-controller="Admins" asp-action="Index">Administradores</a>
-                <span class="side-menu-item disabled">Reportes</span>
-            </nav>
-        </div>
-    }else{
-        var section = ViewContext.RouteData.Values["controller"]?.ToString();
+            <div class="offcanvas offcanvas-end side-menu" tabindex="-1" id="sideMenu" aria-label="Menú de administración" data-bs-scroll="true">
+                <nav>
+                    <span class="side-menu-item disabled">Administrar rentas</span>
+                    <a class="side-menu-item @(section == "Properties" ? "active" : "")" asp-controller="Properties" asp-action="Index">Administrar propiedades</a>
+                    <a class="side-menu-item @(section == "Users" ? "active" : "")" asp-controller="Users" asp-action="ListUsers">Administrar clientes</a>
+                    <a class="side-menu-item @(section == "Admins" ? "active" : "")" asp-controller="Admins" asp-action="Index">Administradores</a>
+                    <span class="side-menu-item disabled">Reportes</span>
+                </nav>
+            </div>
+        }else{
+            var section = ViewContext.RouteData.Values["controller"]?.ToString();
 
-        <div class="offcanvas offcanvas-end side-menu" tabindex="-1" id="sideMenu" aria-label="Menú de administración" data-bs-scroll="true">
-            <nav>
-                <span class="side-menu-item disabled">Mi renta</span>
-                <span class="side-menu-item disabled">Propiedades</span>
-                <span class="side-menu-item disabled">Historial de pagos</span>
-            </nav>
-        </div>
+            <div class="offcanvas offcanvas-end side-menu" tabindex="-1" id="sideMenu" aria-label="Menú de administración" data-bs-scroll="true">
+                <nav>
+                    <span class="side-menu-item disabled">Mi renta</span>
+                    <span class="side-menu-item disabled">Propiedades</span>
+                    <span class="side-menu-item disabled">Historial de pagos</span>
+                </nav>
+            </div>
+        }
     }
     <div class="container">
         <main role="main" class="pb-3">
