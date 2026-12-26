@@ -50,8 +50,9 @@ else
                     <tr>
                         <td>
                             <button type="button" class="client-name" data-bs-toggle="modal" data-bs-target="#clientModal"
-                                    data-id="@client.Id" data-name="@client.FullName" data-email="@client.Email"
-                                    data-phone="@(client.PhoneNum ?? "Sin teléfono")" data-debt="@client.DebtText"
+                                    data-id="@client.Id" data-name="@client.Name" data-paternal="@client.LastNamePaternal"
+                                    data-maternal="@client.LastNameMaternal" data-email="@client.Email"
+                                    data-phone="@client.PhoneNum" data-debt="@client.DebtText"
                                     data-history="@(client.HasHistory ? "true" : "false")">@client.FullName</button>
                         </td>
                         <td>
@@ -72,32 +73,7 @@ else
     </div>
 }
 
-<div class="modal fade" id="clientModal" tabindex="-1" aria-labelledby="clientModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content property-form">
-            <h2 id="clientModalTitle" class="property-form-title">Cliente</h2>
-            <button type="button" class="btn-close btn-close-white client-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            <div class="property-form-body">
-                <dl class="client-data">
-                    <dt>Nombre</dt>
-                    <dd data-field="name"></dd>
-                    <dt>Correo electrónico</dt>
-                    <dd data-field="email"></dd>
-                    <dt>Teléfono</dt>
-                    <dd data-field="phone"></dd>
-                    <dt>Adeudo</dt>
-                    <dd data-field="debt" class="client-debt"></dd>
-                </dl>
-
-                <form asp-action="Delete" method="post" id="deleteClientForm" class="property-form-buttons client-delete">
-                    <input type="hidden" name="id" />
-                    <span id="clientHistoryNote">Tiene rentas registradas: no se puede eliminar.</span>
-                    <button type="submit">Eliminar cliente</button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
+<partial name="_ClientForm" />
 
 @section Scripts {
     <script src="~/js/clients.js" asp-append-version="true"></script>

@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace PropertyManagement.ViewModels;
 
 // Solo contiene los campos que el formulario puede enviar (evita que se modifiquen Debt, State, etc.)
-public class RegisterUserViewModel
+public class UserDataViewModel
 {
     [Display(Name = "Nombre")]
     [Required(ErrorMessage = "El nombre es obligatorio.")]
@@ -29,10 +29,20 @@ public class RegisterUserViewModel
     [EmailAddress(ErrorMessage = "El correo no es válido.")]
     [StringLength(150, ErrorMessage = "Máximo {1} caracteres.")]
     public string Email { get; set; } = string.Empty;
+}
 
+// Alta de un cliente o administrador
+public class RegisterUserViewModel : UserDataViewModel
+{
     [Display(Name = "Contraseña")]
     [Required(ErrorMessage = "La contraseña es obligatoria.")]
     [StringLength(128, MinimumLength = 8, ErrorMessage = "Debe tener entre {2} y {1} caracteres.")]
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
+}
+
+// Edición de un cliente. La contraseña no se cambia aquí
+public class EditClientViewModel : UserDataViewModel
+{
+    public long Id { get; set; }
 }

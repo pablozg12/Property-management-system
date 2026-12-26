@@ -1,20 +1,38 @@
-// Ventana con los datos del cliente
+// Ventana para editar o eliminar un cliente
 const clientModal = document.getElementById('clientModal');
 const deleteForm = document.getElementById('deleteClientForm');
+const field = name => document.getElementById(`Form_${name}`);
 
 clientModal.addEventListener('show.bs.modal', event => {
-    const data = event.relatedTarget.dataset;
-    clientModal.querySelectorAll('[data-field]').forEach(e => e.textContent = data[e.dataset.field]);
+    // Sin botón: se reabrió por un error y se conserva lo escrito
+    const button = event.relatedTarget ?? document.querySelector(`.client-name[data-id="${field('Id').value}"]`);
+    if (!button) return;
+    const data = button.dataset;
+
+    if (event.relatedTarget) {
+        field('Id').value = data.id;
+        field('Name').value = data.name;
+        field('LastNamePaternal').value = data.paternal;
+        field('LastNameMaternal').value = data.maternal ?? '';
+        field('Email').value = data.email;
+        field('PhoneNum').value = data.phone ?? '';
+        clientModal.querySelectorAll('.field-validation-error, .validation-summary-errors').forEach(e => e.textContent = '');
+    }
 
     const hasHistory = data.history === 'true';
+    document.getElementById('clientDebt').textContent = data.debt;
+    clientModal.querySelector('.delete-button').disabled = hasHistory;
+    clientModal.querySelector('.history-note').hidden = !hasHistory;
     deleteForm.elements.id.value = data.id;
-    deleteForm.querySelector('button').disabled = hasHistory;
-    document.getElementById('clientHistoryNote').hidden = !hasHistory;
+    deleteForm.dataset.name = button.textContent;
 });
 
 deleteForm.addEventListener('submit', event => {
-    const name = clientModal.querySelector('[data-field="name"]').textContent;
-    if (!confirm(`¿Eliminar a ${name}? Esta acción no se puede deshacer.`)) {
+    if (!confirm(`¿Eliminar a ${deleteForm.dataset.name}? Esta acción no se puede deshacer.`)) {
         event.preventDefault();
     }
 });
+
+if (clientModal.dataset.show === 'true') {
+    bootstrap.Modal.getOrCreateInstance(clientModal).show();
+}

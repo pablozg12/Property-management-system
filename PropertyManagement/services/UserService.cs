@@ -146,6 +146,31 @@ public class UserService{
         return true;
     }
 
+    // Editar los datos de contacto de un cliente. El correo es también su usuario para iniciar sesión
+    public async Task<bool> UpdateClientAsync(UserClient changes)
+    {
+        var client = await _context.Clients.FindAsync(changes.IdUser);
+        if (client == null)
+        {
+            return false;
+        }
+
+        var email = changes.Email.Trim();
+        if (await _context.Users.AnyAsync(u => u.Email == email && u.IdUser != client.IdUser))
+        {
+            throw new InvalidOperationException("El correo ya está registrado.");
+        }
+
+        client.Name = changes.Name;
+        client.LastNamePaternal = changes.LastNamePaternal;
+        client.LastNameMaternal = changes.LastNameMaternal;
+        client.PhoneNum = changes.PhoneNum;
+        client.Email = email;
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
     // Cambiar estado de cliente
     public async Task<bool> ChangeClientStateAsync(long id, ClientState newState)
     {

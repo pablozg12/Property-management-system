@@ -6,12 +6,19 @@ public class ClientListViewModel
 {
     public List<ClientRowViewModel> Clients { get; set; } = new();
     public string? Search { get; set; }
+    public EditClientViewModel Form { get; set; } = new();
+
+    // Reabre la ventana cuando el formulario tiene errores
+    public bool ShowForm { get; set; }
 }
 
 public class ClientRowViewModel
 {
     public long Id { get; set; }
-    public string FullName { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string LastNamePaternal { get; set; } = string.Empty;
+    public string? LastNameMaternal { get; set; }
+    public string FullName => $"{Name} {LastNamePaternal} {LastNameMaternal}".Trim();
     public string Email { get; set; } = string.Empty;
     public string? PhoneNum { get; set; }
     public decimal Debt { get; set; }

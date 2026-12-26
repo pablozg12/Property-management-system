@@ -235,6 +235,51 @@ public sealed class WebTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AdminCanEditClientsButNotWithARepeatedEmail()
+    {
+        var client = _db.AddClient("libre@x.y");
+        var http = await LoginAsync("admin@x.y");
+        (string, string)[] Fields(string email, string id) =>
+            [("Form.Id", id), ("Form.Name", "Eva"), ("Form.LastNamePaternal", "Ruiz"), ("Form.PhoneNum", "6441111111"), ("Form.Email", email), ("Form.Debt", "-999")];
+
+        var repeated = await SubmitAsync(http, "/Users/ListUsers", "/Users/Edit", Fields("admin@x.y", client.ToString()));
+        Assert.Contains("El correo ya está registrado.", await TextOf(repeated));
+
+        using var context = _db.CreateContext();
+        var password = context.Clients.AsNoTracking().Single(c => c.IdUser == client).Password;
+        await SubmitAsync(http, "/Users/ListUsers", "/Users/Edit", Fields("eva@x.y", client.ToString()));
+        var saved = context.Clients.Single(c => c.IdUser == client);
+        Assert.Equal(("Eva", "Ruiz", "eva@x.y", "6441111111", 0m, password), (saved.Name, saved.LastNamePaternal, saved.Email, saved.PhoneNum, saved.Debt, saved.Password));
+
+        // Los administradores no se pueden editar desde aquí
+        var admin = context.Admins.Single().IdUser;
+        Assert.Equal(HttpStatusCode.NotFound, (await SubmitAsync(http, "/Users/ListUsers", "/Users/Edit", Fields("z@x.y", admin.ToString()))).StatusCode);
+    }
+
+    [Fact]
+    public async Task AdminCanDeletePropertiesWithoutHistory()
+    {
+        var free = _db.AddProperty("Libre");
+        var rented = _db.AddProperty("Rentada");
+        using (var context = _db.CreateContext())
+        {
+            await new RentService(context).AddRentAsync(new Rent
+            {
+                IdClient = _db.AddClient("inquilino@x.y"), IdProperty = rented, Amount = 500,
+                StartDate = DateTime.Today, FinishDate = DateTime.Today.AddMonths(6)
+            }, PayMethod.CASH);
+        }
+        var http = await LoginAsync("admin@x.y");
+
+        await SubmitAsync(http, "/Properties", "/Properties/Delete", ("id", free.ToString()));
+        var rejected = await SubmitAsync(http, "/Properties", "/Properties/Delete", ("id", rented.ToString()));
+
+        Assert.Contains("No se pudo eliminar", await TextOf(rejected));
+        using var after = _db.CreateContext();
+        Assert.Equal(rented, Assert.Single(after.Properties.ToList()).IdProperty);
+    }
+
+    [Fact]
     public async Task AdminCanAddAndEditProperties()
     {
         var http = await LoginAsync("admin@x.y");

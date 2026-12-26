@@ -16,6 +16,11 @@ public class PropertyService{
         return await _context.Properties.ToListAsync();
     }
 
+    // IDs de las propiedades con alguna renta, activa o finalizada
+    public async Task<List<long>> GetPropertyIdsWithHistoryAsync(){
+        return await _context.Rents.Select(r => r.IdProperty).Distinct().ToListAsync();
+    }
+
     // Buscar una propiedad por ID
     public async Task<Property?> GetPropertyByIdAsync(long id){
         return await _context.Properties.FindAsync(id);

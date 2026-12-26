@@ -20,6 +20,12 @@ public class UsersController : Controller
     // GET: /Users/ListUsers?search=ana. Solo clientes: los administradores están en /Admins
     public async Task<IActionResult> ListUsers(string? search)
     {
+        search = search?.Trim();
+        return View(new ClientListViewModel { Clients = await GetRowsAsync(search), Search = search });
+    }
+
+    private async Task<List<ClientRowViewModel>> GetRowsAsync(string? search = null)
+    {
         var clients = await _userService.GetClientsAsync();
 
         var rows = clients.Select(c =>
@@ -28,7 +34,9 @@ public class UsersController : Controller
             return new ClientRowViewModel
             {
                 Id = c.IdUser,
-                FullName = $"{c.Name} {c.LastNamePaternal} {c.LastNameMaternal}".Trim(),
+                Name = c.Name,
+                LastNamePaternal = c.LastNamePaternal,
+                LastNameMaternal = c.LastNameMaternal,
                 Email = c.Email,
                 PhoneNum = c.PhoneNum,
                 Debt = c.Debt,
@@ -38,19 +46,48 @@ public class UsersController : Controller
             };
         });
 
-        search = search?.Trim();
         if (!string.IsNullOrEmpty(search))
         {
             rows = rows.Where(r => Matches(r.FullName, search) || Matches(r.Email, search) || Matches(r.PhoneNum, search));
         }
 
-        return View(new ClientListViewModel { Clients = rows.OrderBy(r => r.FullName).ToList(), Search = search });
+        return rows.OrderBy(r => r.FullName).ToList();
     }
 
     // Busca sin distinguir mayúsculas ni acentos
     private static bool Matches(string? text, string search)
     {
         return text != null && CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, search, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+    }
+
+    // POST: /Users/Edit
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit([Bind(Prefix = "Form")] EditClientViewModel form, string? search)
+    {
+        if (ModelState.IsValid)
+        {
+            try
+            {
+                var saved = await _userService.UpdateClientAsync(new UserClient
+                {
+                    IdUser = form.Id,
+                    Name = form.Name,
+                    LastNamePaternal = form.LastNamePaternal,
+                    LastNameMaternal = form.LastNameMaternal,
+                    PhoneNum = form.PhoneNum,
+                    Email = form.Email
+                });
+
+                return saved ? RedirectToAction(nameof(ListUsers), new { search }) : NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError("", ex.Message);
+            }
+        }
+
+        return View(nameof(ListUsers), new ClientListViewModel { Clients = await GetRowsAsync(), Form = form, ShowForm = true });
     }
 
     // POST: /Users/ChangeState/5

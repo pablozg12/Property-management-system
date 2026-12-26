@@ -439,32 +439,37 @@ a.side-menu-item:focus-visible,
   right: 1rem;
 }
 
-.client-data dt {
-  font-weight: 400;
+.property-form .full-row {
+  grid-column: 1 / -1;
 }
 
-.client-data dd {
-  width: fit-content;
-  min-width: 50%;
-  max-width: 100%;
-  margin-bottom: 0.75rem;
-  padding: 0.4rem 0.75rem;
+.client-debt {
+  padding: 0.5rem 0.75rem;
   border-radius: 8px;
-  background-color: #fff;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.client-data .client-debt {
   background-color: #b98d79;
+  font-weight: 600;
 }
 
-.client-delete {
-  justify-content: flex-end;
-  align-items: center;
+.history-note {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  text-align: center;
 }
 
-.client-delete button:disabled {
+.property-form-buttons .delete-button {
+  border: 1px solid var(--color-principal);
+  background-color: transparent;
+  color: var(--color-principal);
+}
+
+.property-form-buttons .delete-button:hover {
+  background-color: #a11222;
+  color: #fff;
+}
+
+.property-form-buttons .delete-button:disabled {
+  background-color: transparent;
+  color: var(--color-principal);
   opacity: 0.5;
   cursor: not-allowed;
 }
