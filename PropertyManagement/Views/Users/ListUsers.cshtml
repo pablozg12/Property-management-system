@@ -1,46 +1,104 @@
-﻿@model IEnumerable<PropertyManagement.ViewModels.UserListItemViewModel>
+﻿@model PropertyManagement.ViewModels.ClientListViewModel
 
 @{
-    ViewData["Title"] = "Lista General de Usuarios";
+    ViewData["Title"] = "Administrar clientes";
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Gestión General de Usuarios</h2>
-        <div>
-            <a asp-controller="Users" asp-action="Create" class="btn btn-success btn-sm">+ Nuevo Cliente</a>
+<div class="properties-header clients-header">
+    <h1>Administrar clientes</h1>
+    <form asp-action="ListUsers" method="get" role="search" class="search-box">
+        <input type="search" name="search" value="@Model.Search" aria-label="Buscar por nombre, correo o teléfono" placeholder="Nombre, correo o teléfono" />
+        <button type="submit" class="icon-button" title="Buscar" aria-label="Buscar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" />
+                <path d="M15.5 15.5L21 21" />
+            </svg>
+        </button>
+    </form>
+    <a asp-action="Create" class="icon-button" title="Agregar cliente" aria-label="Agregar cliente">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 7v10M7 12h10" />
+        </svg>
+    </a>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (Model.Clients.Count == 0)
+{
+    <p>@(string.IsNullOrEmpty(Model.Search) ? "Todavía no hay clientes registrados." : "Ningún cliente coincide con la búsqueda.")</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="clients-table">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Estado</th>
+                    <th>Adeudo</th>
+                    <th>Renta</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var client in Model.Clients)
+                {
+                    <tr>
+                        <td>
+                            <button type="button" class="client-name" data-bs-toggle="modal" data-bs-target="#clientModal"
+                                    data-id="@client.Id" data-name="@client.FullName" data-email="@client.Email"
+                                    data-phone="@(client.PhoneNum ?? "Sin teléfono")" data-debt="@client.DebtText"
+                                    data-history="@(client.HasHistory ? "true" : "false")">@client.FullName</button>
+                        </td>
+                        <td>
+                            <form asp-action="ChangeState" asp-route-id="@client.Id" asp-route-search="@Model.Search" method="post">
+                                <button type="submit" name="available" value="@(client.IsAvailable ? "false" : "true")"
+                                        class="switch" role="switch" aria-checked="@(client.IsAvailable ? "true" : "false")"
+                                        aria-label="@client.FullName disponible para rentar"
+                                        title="@(client.RentedProperty != null ? "Tiene una renta activa" : client.IsAvailable ? "Disponible para rentar" : "No disponible")"
+                                        disabled="@(client.RentedProperty != null)"></button>
+                            </form>
+                        </td>
+                        <td>@client.DebtText</td>
+                        <td>@(client.RentedProperty ?? "Sin renta")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<div class="modal fade" id="clientModal" tabindex="-1" aria-labelledby="clientModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content property-form">
+            <h2 id="clientModalTitle" class="property-form-title">Cliente</h2>
+            <button type="button" class="btn-close btn-close-white client-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            <div class="property-form-body">
+                <dl class="client-data">
+                    <dt>Nombre</dt>
+                    <dd data-field="name"></dd>
+                    <dt>Correo electrónico</dt>
+                    <dd data-field="email"></dd>
+                    <dt>Teléfono</dt>
+                    <dd data-field="phone"></dd>
+                    <dt>Adeudo</dt>
+                    <dd data-field="debt" class="client-debt"></dd>
+                </dl>
+
+                <form asp-action="Delete" method="post" id="deleteClientForm" class="property-form-buttons client-delete">
+                    <input type="hidden" name="id" />
+                    <span id="clientHistoryNote">Tiene rentas registradas: no se puede eliminar.</span>
+                    <button type="submit">Eliminar cliente</button>
+                </form>
+            </div>
         </div>
     </div>
-
-    <table class="table table-striped table-hover shadow-sm">
-        <thead class="table-dark">
-            <tr>
-                <th>Nombre Completo</th>
-                <th>Correo Electrónico</th>
-                <th>Teléfono</th>
-                <th>Rol / Tipo</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var user in Model)
-            {
-                <tr>
-                    <td>@user.Name @user.LastNamePaternal @user.LastNameMaternal</td>
-                    <td>@user.Email</td>
-                    <td>@user.PhoneNum</td>
-                    <td>
-                        <!-- Identificamos el tipo de objeto gracias al polimorfismo de EF Core -->
-                        @if (user.Role == "Administrador")
-                        {
-                            <span class="badge bg-danger">Administrador</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-success">Cliente</span>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
 </div>
+
+@section Scripts {
+    <script src="~/js/clients.js" asp-append-version="true"></script>
+}

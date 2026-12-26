@@ -182,9 +182,15 @@ public class RentService{
     // Comprueba que cliente y propiedad estén libres y marca la propiedad como ocupada
     private async Task ReserveAsync(Rent rent)
     {
-        if (!await _context.Clients.AnyAsync(c => c.IdUser == rent.IdClient))
+        var client = await _context.Clients.FirstOrDefaultAsync(c => c.IdUser == rent.IdClient);
+        if (client == null)
         {
             throw new InvalidOperationException("El cliente no existe.");
+        }
+
+        if (client.State != ClientState.AVAILABLE)
+        {
+            throw new InvalidOperationException("El cliente no está disponible para rentar.");
         }
 
         if (await _context.Rents.AnyAsync(r => r.IdClient == rent.IdClient && r.State == RentState.ACTIVE))

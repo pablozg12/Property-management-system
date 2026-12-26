@@ -358,3 +358,113 @@ a.side-menu-item:focus-visible,
 .property-form-buttons button:hover {
   background-color: #4f2a1b;
 }
+
+/* Listado de clientes */
+.clients-header {
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  flex: 1 1 200px;
+  max-width: 340px;
+  margin-left: auto;
+  padding: 0 0.75rem 0 1.25rem;
+  border-radius: 20px;
+  background-color: #e4e4e4;
+}
+
+.search-box:focus-within {
+  outline: 2px solid var(--color-principal);
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+
+.clients-table {
+  width: 100%;
+  min-width: 520px;
+  background-color: #fff;
+}
+
+.clients-table th,
+.clients-table td {
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #e8e8ee;
+  text-align: center;
+}
+
+.clients-table th {
+  background-color: #f9f9fc;
+  color: #6b6b7b;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.clients-table th:first-child,
+.clients-table td:first-child {
+  text-align: left;
+}
+
+.clients-table .switch {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.client-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.client-name:hover {
+  text-decoration: underline;
+}
+
+.client-close {
+  position: absolute;
+  top: 0.9rem;
+  right: 1rem;
+}
+
+.client-data dt {
+  font-weight: 400;
+}
+
+.client-data dd {
+  width: fit-content;
+  min-width: 50%;
+  max-width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  background-color: #fff;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.client-data .client-debt {
+  background-color: #b98d79;
+}
+
+.client-delete {
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.client-delete button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

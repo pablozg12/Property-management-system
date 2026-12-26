@@ -20,6 +20,12 @@ public class UserService{
         return await _context.Users.ToListAsync();
     }
 
+    // Obtener los clientes con sus rentas y propiedades
+    public async Task<List<UserClient>> GetClientsAsync()
+    {
+        return await _context.Clients.Include(c => c.Rents).ThenInclude(r => r.Property).ToListAsync();
+    }
+
     // Buscar un usuario por ID
     public async Task<User?> GetUserByIdAsync(long id)
     {

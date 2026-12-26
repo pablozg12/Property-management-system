@@ -188,6 +188,53 @@ public sealed class WebTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ClientListExcludesAdminsAndCanBeSearched()
+    {
+        var http = await LoginAsync("admin@x.y");
+        await SubmitAsync(http, "/Users/Create", "/Users/Create", NewUser("luis@x.y"));
+
+        var all = WebUtility.HtmlDecode(await http.GetStringAsync("/Users/ListUsers"));
+        Assert.Contains("Luis López Gil", all);
+        Assert.Contains("Ana Paz", all);
+        Assert.DoesNotContain("admin@x.y", all);
+
+        var found = WebUtility.HtmlDecode(await http.GetStringAsync("/Users/ListUsers?search=lopez"));
+        Assert.Contains("Luis López Gil", found);
+        Assert.DoesNotContain("Ana Paz", found);
+    }
+
+    [Fact]
+    public async Task AdminCanDisableAndDeleteClientsWithoutHistory()
+    {
+        var free = _db.AddClient("libre@x.y");
+        var tenant = _db.AddClient("inquilino@x.y");
+        using (var context = _db.CreateContext())
+        {
+            await new RentService(context).AddRentAsync(new Rent
+            {
+                IdClient = tenant, IdProperty = _db.AddProperty("Departamento E"), Amount = 500,
+                StartDate = DateTime.Today, FinishDate = DateTime.Today.AddMonths(6)
+            }, PayMethod.CASH);
+        }
+        var http = await LoginAsync("admin@x.y");
+        Assert.Contains("Departamento E", await http.GetStringAsync("/Users/ListUsers"));
+
+        await SubmitAsync(http, "/Users/ListUsers", $"/Users/ChangeState/{free}", ("available", "false"));
+        using (var context = _db.CreateContext())
+        {
+            Assert.Equal(ClientState.NOT_AVAILABLE, context.Clients.Single(c => c.IdUser == free).State);
+        }
+
+        var rejected = await SubmitAsync(http, "/Users/ListUsers", "/Users/Delete", ("id", tenant.ToString()));
+        Assert.Contains("No se pudo eliminar", await TextOf(rejected));
+        await SubmitAsync(http, "/Users/ListUsers", "/Users/Delete", ("id", free.ToString()));
+
+        using var after = _db.CreateContext();
+        Assert.False(after.Users.Any(u => u.IdUser == free));
+        Assert.True(after.Users.Any(u => u.IdUser == tenant));
+    }
+
+    [Fact]
     public async Task AdminCanAddAndEditProperties()
     {
         var http = await LoginAsync("admin@x.y");
