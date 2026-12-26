@@ -33,6 +33,29 @@ public class PropertyService{
         await _context.SaveChangesAsync();
     }
 
+    // Editar una propiedad. El nuevo monto no cambia las rentas ya registradas
+    public async Task<bool> UpdatePropertyAsync(Property changes){
+        MoneyRules.EnsureValid(changes.MonthlyPayment);
+
+        var property = await _context.Properties.FindAsync(changes.IdProperty);
+        if (property == null)
+        {
+            return false;
+        }
+
+        property.Name = changes.Name;
+        property.Type = changes.Type;
+        property.MonthlyPayment = changes.MonthlyPayment;
+        property.Description = changes.Description;
+        if (changes.PhotoPaths.Count > 0)
+        {
+            property.PhotoPaths = changes.PhotoPaths;
+        }
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
     // Eliminar una propiedad. Las que tienen rentas se conservan para no perder el historial
     public async Task<bool> DeletePropertyAsync(long id)
     {
@@ -71,5 +94,10 @@ public class PropertyService{
 
         await _context.SaveChangesAsync();
         return true;
+    }
+
+    // IDs de las propiedades con una renta activa
+    public async Task<List<long>> GetRentedPropertyIdsAsync(){
+        return await _context.Rents.Where(r => r.State == RentState.ACTIVE).Select(r => r.IdProperty).ToListAsync();
     }
 }

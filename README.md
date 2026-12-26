@@ -77,7 +77,7 @@ A client's debt is the sum of the monthly charges, plus any costs not covered by
 |---|---|---|
 | Access and profile | Done | Done |
 | Users | Done | Create and list |
-| Properties | Done | Pending |
+| Properties | Done | Done |
 | Rents | Done | Pending |
 | Deposits | Done | Pending |
 | Payments and debts | Done | Pending |

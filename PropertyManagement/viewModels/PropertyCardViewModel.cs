@@ -1,0 +1,15 @@
+using PropertyManagement.Models;
+
+namespace PropertyManagement.ViewModels;
+
+public class PropertyCardViewModel
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public PropertyType Type { get; set; }
+    public decimal MonthlyPayment { get; set; }
+    public string? Description { get; set; }
+    public string? Photo { get; set; }
+    public bool IsAvailable { get; set; }
+    public bool HasActiveRent { get; set; }
+}

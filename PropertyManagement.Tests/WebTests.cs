@@ -75,6 +75,7 @@ public sealed class WebTests : IAsyncLifetime
     [InlineData("/Users/Create")]
     [InlineData("/Admins")]
     [InlineData("/Admins/Create")]
+    [InlineData("/Properties")]
     public async Task ManagementPagesAreOnlyForAdmins(string page)
     {
         Assert.Equal("/Account/Login", PathOf(await _factory.CreateClient().GetAsync(page)));
@@ -184,5 +185,41 @@ public sealed class WebTests : IAsyncLifetime
         var response = await http.PostAsync("/Users/Create", new FormUrlEncodedContent(data));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AdminCanAddAndEditProperties()
+    {
+        var http = await LoginAsync("admin@x.y");
+        (string, string)[] Fields(string name, string payment, string id = "") =>
+            [("Form.Id", id), ("Form.Name", name), ("Form.Type", "1"), ("Form.MonthlyPayment", payment), ("Form.Description", "Con jardín")];
+
+        var invalid = await SubmitAsync(http, "/Properties", "/Properties/Save", Fields("Casa E", "0"));
+        Assert.Contains("El monto debe ser mayor que cero.", await TextOf(invalid));
+
+        await SubmitAsync(http, "/Properties", "/Properties/Save", Fields("Casa E", "2500"));
+        using var context = _db.CreateContext();
+        var property = Assert.Single(context.Properties.AsNoTracking().ToList());
+        Assert.Equal(("Casa E", PropertyType.HOUSE, 2500m), (property.Name, property.Type, property.MonthlyPayment));
+
+        await SubmitAsync(http, "/Properties", "/Properties/Save", Fields("Casa F", "3000", property.IdProperty.ToString()));
+        property = Assert.Single(context.Properties.AsNoTracking().ToList());
+        Assert.Equal(("Casa F", 3000m), (property.Name, property.MonthlyPayment));
+
+        var missing = await SubmitAsync(http, "/Properties", "/Properties/Save", Fields("Casa G", "3000", "999"));
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task AdminCanChangePropertyAvailability()
+    {
+        var property = _db.AddProperty();
+        var http = await LoginAsync("admin@x.y");
+
+        await SubmitAsync(http, "/Properties", $"/Properties/ChangeState/{property}", ("available", "false"));
+        Assert.Equal(PropertyState.NOT_AVAILABLE, _db.StateOf(property));
+
+        await SubmitAsync(http, "/Properties", $"/Properties/ChangeState/{property}", ("available", "true"));
+        Assert.Equal(PropertyState.AVAILABLE, _db.StateOf(property));
     }
 }
