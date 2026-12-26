@@ -13,14 +13,11 @@
     <header class="sticky-top">
         <nav class="navbar main-header mb-3" data-bs-theme="dark">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">Propiedades Casa Blanca</a>
+                <a class="navbar-brand" asp-area="" asp-page="/Index">Administrador de propiedades</a>
 
                 <div class="header-actions">
                     <div class="dropdown">
-                        @if (User.IsInRole(PropertyManagement.Models.Roles.Admin))
-                        {
                             <button type="button" class="user-menu header-dots" data-bs-toggle="offcanvas" data-bs-target="#sideMenu" aria-controls="sideMenu" title="Menú" aria-label="Menú">•••</button>
-                        }
                     </div>
 
                     @if (User.Identity?.IsAuthenticated == true)
@@ -56,10 +53,20 @@
         <div class="offcanvas offcanvas-end side-menu" tabindex="-1" id="sideMenu" aria-label="Menú de administración" data-bs-scroll="true">
             <nav>
                 <span class="side-menu-item disabled">Administrar rentas</span>
-                <a class="side-menu-item @(section == "Properties" ? "active" : "")" asp-controller="Properties" asp-action="Index">Administrar departamentos</a>
+                <a class="side-menu-item @(section == "Properties" ? "active" : "")" asp-controller="Properties" asp-action="Index">Administrar propiedades</a>
                 <a class="side-menu-item @(section == "Users" ? "active" : "")" asp-controller="Users" asp-action="ListUsers">Administrar clientes</a>
                 <a class="side-menu-item @(section == "Admins" ? "active" : "")" asp-controller="Admins" asp-action="Index">Administradores</a>
                 <span class="side-menu-item disabled">Reportes</span>
+            </nav>
+        </div>
+    }else{
+        var section = ViewContext.RouteData.Values["controller"]?.ToString();
+
+        <div class="offcanvas offcanvas-end side-menu" tabindex="-1" id="sideMenu" aria-label="Menú de administración" data-bs-scroll="true">
+            <nav>
+                <span class="side-menu-item disabled">Mi renta</span>
+                <span class="side-menu-item disabled">Propiedades</span>
+                <span class="side-menu-item disabled">Historial de pagos</span>
             </nav>
         </div>
     }
@@ -70,9 +77,17 @@
     </div>
 
     <footer class="border-top footer text-muted">
-        <div class="container-fluid px-5">
-            &copy; 2026 - Propiedades Casa Blanca - <a asp-area="" asp-page="/Privacy">Privacidad</a>
-        </div>
+        @if (User.IsInRole(PropertyManagement.Models.Roles.Admin))
+        {
+            <div class="container-fluid px-5">
+                &copy; 2026 - Administrador de propiedades
+            </div>
+        }else{
+            <div class="container-fluid px-5">
+                &copy; 2026 - Administrador de propiedades - <a asp-area="" asp-page="/Privacy">Privacidad</a>
+            </div>
+        }
+
     </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
