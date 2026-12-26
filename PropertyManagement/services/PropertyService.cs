@@ -72,4 +72,9 @@ public class PropertyService{
         await _context.SaveChangesAsync();
         return true;
     }
+
+    // IDs de las propiedades con una renta activa
+    public async Task<List<long>> GetRentedPropertyIdsAsync(){
+        return await _context.Rents.Where(r => r.State == RentState.ACTIVE).Select(r => r.IdProperty).ToListAsync();
+    }
 }

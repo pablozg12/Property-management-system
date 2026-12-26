@@ -56,7 +56,7 @@
         <div class="offcanvas offcanvas-end side-menu" tabindex="-1" id="sideMenu" aria-label="Menú de administración" data-bs-scroll="true">
             <nav>
                 <span class="side-menu-item disabled">Administrar rentas</span>
-                <span class="side-menu-item disabled">Administrar departamentos</span>
+                <a class="side-menu-item @(section == "Properties" ? "active" : "")" asp-controller="Properties" asp-action="Index">Administrar departamentos</a>
                 <a class="side-menu-item @(section == "Users" ? "active" : "")" asp-controller="Users" asp-action="ListUsers">Administrar clientes</a>
                 <a class="side-menu-item @(section == "Admins" ? "active" : "")" asp-controller="Admins" asp-action="Index">Administradores</a>
                 <span class="side-menu-item disabled">Reportes</span>

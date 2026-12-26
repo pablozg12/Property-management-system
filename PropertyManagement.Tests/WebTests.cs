@@ -75,6 +75,7 @@ public sealed class WebTests : IAsyncLifetime
     [InlineData("/Users/Create")]
     [InlineData("/Admins")]
     [InlineData("/Admins/Create")]
+    [InlineData("/Properties")]
     public async Task ManagementPagesAreOnlyForAdmins(string page)
     {
         Assert.Equal("/Account/Login", PathOf(await _factory.CreateClient().GetAsync(page)));
@@ -184,5 +185,18 @@ public sealed class WebTests : IAsyncLifetime
         var response = await http.PostAsync("/Users/Create", new FormUrlEncodedContent(data));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AdminCanChangePropertyAvailability()
+    {
+        var property = _db.AddProperty();
+        var http = await LoginAsync("admin@x.y");
+
+        await SubmitAsync(http, "/Properties", $"/Properties/ChangeState/{property}", ("available", "false"));
+        Assert.Equal(PropertyState.NOT_AVAILABLE, _db.StateOf(property));
+
+        await SubmitAsync(http, "/Properties", $"/Properties/ChangeState/{property}", ("available", "true"));
+        Assert.Equal(PropertyState.AVAILABLE, _db.StateOf(property));
     }
 }
