@@ -52,10 +52,7 @@ public class PropertyService{
         property.Type = changes.Type;
         property.MonthlyPayment = changes.MonthlyPayment;
         property.Description = changes.Description;
-        if (changes.PhotoPaths.Count > 0)
-        {
-            property.PhotoPaths = changes.PhotoPaths;
-        }
+        property.PhotoPaths = changes.PhotoPaths;
 
         await _context.SaveChangesAsync();
         return true;

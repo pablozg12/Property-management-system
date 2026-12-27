@@ -9,6 +9,8 @@ namespace PropertyManagement.Controllers;
 [Authorize(Roles = Roles.Admin)]
 public class PropertiesController : Controller
 {
+    private const int MaxPhotos = 6;
+
     private readonly PropertyService _propertyService;
     private readonly PhotoStorage _photos;
 
@@ -27,6 +29,7 @@ public class PropertiesController : Controller
     // POST: /Properties/Save. Agrega la propiedad o, si llega con Id, la edita
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(40_000_000)] // 6 fotos de 5 MB
     public async Task<IActionResult> Save([Bind(Prefix = "Form")] PropertyFormViewModel form)
     {
         if (!ModelState.IsValid)
@@ -44,13 +47,20 @@ public class PropertiesController : Controller
             }
         }
 
-        var oldPhoto = current?.PhotoPaths.FirstOrDefault();
-        string? newPhoto = null;
+        var currentPhotos = current?.PhotoPaths.ToList() ?? [];
+        var removed = currentPhotos.Intersect(form.RemovedPhotos).ToList(); // solo fotos de esta propiedad
+        var kept = currentPhotos.Except(removed).ToList();
+        var added = new List<string>();
         try
         {
-            if (form.Photo != null)
+            if (kept.Count + form.Photos.Count > MaxPhotos)
             {
-                newPhoto = await _photos.SaveAsync(form.Photo);
+                throw new InvalidOperationException($"Cada propiedad puede tener hasta {MaxPhotos} fotos.");
+            }
+
+            foreach (var photo in form.Photos)
+            {
+                added.Add(await _photos.SaveAsync(photo));
             }
 
             var property = new Property
@@ -60,7 +70,7 @@ public class PropertiesController : Controller
                 Type = form.Type!.Value,
                 MonthlyPayment = form.MonthlyPayment!.Value,
                 Description = form.Description,
-                PhotoPaths = newPhoto == null ? [] : [newPhoto]
+                PhotoPaths = [.. kept, .. added]
             };
 
             if (current == null)
@@ -74,16 +84,12 @@ public class PropertiesController : Controller
         }
         catch (InvalidOperationException ex)
         {
-            _photos.Delete(newPhoto);
+            added.ForEach(_photos.Delete);
             ModelState.AddModelError("", ex.Message);
             return await ShowFormAsync(form);
         }
 
-        if (newPhoto != null)
-        {
-            _photos.Delete(oldPhoto);
-        }
-
+        removed.ForEach(_photos.Delete);
         return RedirectToAction(nameof(Index));
     }
 
@@ -139,7 +145,7 @@ public class PropertiesController : Controller
             Type = p.Type,
             MonthlyPayment = p.MonthlyPayment,
             Description = p.Description,
-            Photo = p.PhotoPaths.FirstOrDefault(),
+            Photos = p.PhotoPaths.ToList(),
             IsAvailable = p.State == PropertyState.AVAILABLE,
             HasActiveRent = rentedIds.Contains(p.IdProperty),
             HasHistory = historyIds.Contains(p.IdProperty)

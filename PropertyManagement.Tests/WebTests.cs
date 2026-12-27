@@ -18,6 +18,7 @@ public sealed class WebTests : IAsyncLifetime
     private const string Password = "clave-segura";
 
     private readonly TestDatabase _db = new();
+    private readonly string _photosFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
     private readonly WebApplicationFactory<Program> _factory;
 
     public WebTests()
@@ -28,6 +29,7 @@ public sealed class WebTests : IAsyncLifetime
             services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDBContext>>();
             services.AddDbContext<ApplicationDBContext>(options => options.UseSqlite(_db.ConnectionString));
             services.Remove(services.Single(s => s.ImplementationType == typeof(DebtRefreshService)));
+            services.AddSingleton(new PhotoStorage(_photosFolder));
         }));
     }
 
@@ -43,6 +45,7 @@ public sealed class WebTests : IAsyncLifetime
     {
         await _factory.DisposeAsync();
         _db.Dispose();
+        if (Directory.Exists(_photosFolder)) Directory.Delete(_photosFolder, recursive: true);
     }
 
     // Abre la página para obtener el token antifalsificación y envía los campos
@@ -277,6 +280,44 @@ public sealed class WebTests : IAsyncLifetime
         Assert.Contains("No se pudo eliminar", await TextOf(rejected));
         using var after = _db.CreateContext();
         Assert.Equal(rented, Assert.Single(after.Properties.ToList()).IdProperty);
+    }
+
+    [Fact]
+    public async Task PropertiesCanHaveSeveralPhotos()
+    {
+        var http = await LoginAsync("admin@x.y");
+        var id = _db.AddProperty();
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
+
+        async Task<List<string>> SaveAsync(int newPhotos, params string[] removed)
+        {
+            var html = await http.GetStringAsync("/Properties");
+            var form = new MultipartFormDataContent
+            {
+                { new StringContent(Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value), "__RequestVerificationToken" },
+                { new StringContent(id.ToString()), "Form.Id" },
+                { new StringContent("Casa"), "Form.Name" },
+                { new StringContent("1"), "Form.Type" },
+                { new StringContent("500"), "Form.MonthlyPayment" },
+                { new StringContent("Centro"), "Form.Description" }
+            };
+            foreach (var path in removed) form.Add(new StringContent(path), "Form.RemovedPhotos");
+            for (var i = 0; i < newPhotos; i++) form.Add(new ByteArrayContent(png), "Form.Photos", "foto.png");
+            (await http.PostAsync("/Properties/Save", form)).EnsureSuccessStatusCode();
+
+            using var context = _db.CreateContext();
+            return context.Properties.Single().PhotoPaths.ToList();
+        }
+
+        var photos = await SaveAsync(2);
+        Assert.Equal(2, photos.Count);
+
+        var changed = await SaveAsync(1, photos[0], "/uploads/de-otra-propiedad.png");
+        Assert.Equal(2, changed.Count);
+        Assert.Equal(photos[1], changed[0]);
+
+        Assert.Equal(changed, await SaveAsync(5)); // supera el límite de 6: no guarda nada
+        Assert.Equal(2, Directory.GetFiles(_photosFolder).Length);
     }
 
     [Fact]
