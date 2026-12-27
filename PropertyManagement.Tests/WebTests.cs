@@ -79,6 +79,7 @@ public sealed class WebTests : IAsyncLifetime
     [InlineData("/Admins")]
     [InlineData("/Admins/Create")]
     [InlineData("/Properties")]
+    [InlineData("/Rents")]
     public async Task ManagementPagesAreOnlyForAdmins(string page)
     {
         Assert.Equal("/Account/Login", PathOf(await _factory.CreateClient().GetAsync(page)));
@@ -341,6 +342,59 @@ public sealed class WebTests : IAsyncLifetime
 
         var missing = await SubmitAsync(http, "/Properties", "/Properties/Save", Fields("Casa G", "3000", "999"));
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task AdminCanRegisterEditAndCancelRents()
+    {
+        var client = _db.AddClient("inquilino@x.y");
+        var property = _db.AddProperty("Departamento E");
+        var http = await LoginAsync("admin@x.y");
+        static string Date(DateTime date) => date.ToString("yyyy-MM-dd");
+        (string, string)[] Fields(DateTime finish) =>
+            [("Form.IdProperty", property.ToString()), ("Form.IdClient", client.ToString()), ("Form.PayMethod", "1"),
+             ("Form.StartDate", Date(DateTime.Today)), ("Form.FinishDate", Date(finish)), ("Form.Amount", "1")];
+
+        Assert.Contains("Elige una propiedad.", await TextOf(await SubmitAsync(http, "/Rents", "/Rents/Save", ("Form.FinishDate", "2030-01-01"))));
+        Assert.Contains("al menos 6 meses", await TextOf(await SubmitAsync(http, "/Rents", "/Rents/Save", Fields(DateTime.Today.AddMonths(5)))));
+
+        var added = await SubmitAsync(http, "/Rents", "/Rents/Save", Fields(DateTime.Today.AddMonths(6)));
+        Assert.Contains("<td>Pagado</td>", await TextOf(added));
+        using var context = _db.CreateContext();
+        var rent = Assert.Single(context.Rents.AsNoTracking().ToList());
+        Assert.Equal((500m, 500m, client), (rent.Amount, rent.Deposit, rent.IdClient)); // el importe es el de la propiedad
+
+        await SubmitAsync(http, "/Rents", "/Rents/Save", ("Form.Id", rent.IdRent.ToString()), ("Form.FinishDate", Date(DateTime.Today.AddMonths(9))));
+        rent = context.Rents.AsNoTracking().Single();
+        Assert.Equal((DateTime.Today, DateTime.Today.AddMonths(9), client), (rent.StartDate, rent.FinishDate, rent.IdClient));
+
+        var cancelled = await SubmitAsync(http, "/Rents", "/Rents/Cancel", ("id", rent.IdRent.ToString()));
+        Assert.Contains("El depósito no se devuelve.", await TextOf(cancelled));
+        Assert.Equal(PropertyState.AVAILABLE, _db.StateOf(property));
+    }
+
+    [Fact]
+    public async Task RentsShowAsUnpaidUntilTheClientPays()
+    {
+        long rent;
+        using (var context = _db.CreateContext())
+        {
+            var registered = new Rent
+            {
+                IdClient = _db.AddClient("inquilino@x.y"), IdProperty = _db.AddProperty(), Amount = 500,
+                StartDate = DateTime.Today.AddMonths(-1), FinishDate = DateTime.Today.AddMonths(6)
+            };
+            await new RentService(context).AddRentAsync(registered, PayMethod.CASH);
+            rent = registered.IdRent;
+        }
+        var http = await LoginAsync("admin@x.y");
+        Assert.Contains("<td>Sin pagar</td>", await http.GetStringAsync("/Rents"));
+
+        using (var context = _db.CreateContext())
+        {
+            await new PaymentService(context).AddPaymentAsync(new Payment { IdRent = rent, Amount = 500 });
+        }
+        Assert.Contains("<td>Pagado</td>", await http.GetStringAsync("/Rents"));
     }
 
     [Fact]

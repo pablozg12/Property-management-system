@@ -20,6 +20,22 @@ public class RentService{
         return await _context.Rents.ToListAsync();
     }
 
+    // Obtener las rentas activas con su propiedad y su cliente
+    public async Task<List<Rent>> GetActiveRentsAsync(){
+        return await _context.Rents
+            .Include(r => r.Property).Include(r => r.Client).Include(r => r.DepositDeductions)
+            .Where(r => r.State == RentState.ACTIVE)
+            .ToListAsync();
+    }
+
+    // Lo que se debe hoy de cada renta, por ID de renta
+    public Task<Dictionary<long, decimal>> GetBalancesAsync(List<Rent> rents) => DebtCalculator.GetBalancesAsync(_context, rents);
+
+    // IDs de las rentas con algún pago además del que se hace al firmar
+    public async Task<List<long>> GetRentIdsWithLaterPaymentsAsync(){
+        return await _context.Payments.GroupBy(p => p.IdRent).Where(g => g.Count() > 1).Select(g => g.Key).ToListAsync();
+    }
+
     // Obtener las rentas de un cliente
     public async Task<List<Rent>> GetAllUserRentsAsync(long clientId){
         var client = await _context.Clients.Include(c => c.Rents).FirstOrDefaultAsync(u => u.IdUser == clientId);
@@ -41,9 +57,7 @@ public class RentService{
 
         MoneyRules.EnsureValid(rent.Amount);
 
-        if(rent.FinishDate.Date < rent.StartDate.Date.AddMonths(MinimumMonths)){
-            throw new InvalidOperationException($"El contrato debe durar al menos {MinimumMonths} meses.");
-        }
+        EnsureMinimumDuration(rent.StartDate, rent.FinishDate);
 
         // Serializable: evita que dos registros simultáneos renten la misma propiedad
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -66,6 +80,75 @@ public class RentService{
 
         await DebtCalculator.UpdateAsync(_context, rent.IdClient);
         await transaction.CommitAsync();
+    }
+
+    // Corregir una renta activa. El inicio y el cliente solo se pueden cambiar mientras no haya más
+    // pagos que el de la firma; la fecha de fin, siempre. Con null se conserva el valor actual
+    public async Task<bool> UpdateRentAsync(long id, DateTime? startDate, DateTime finishDate, long? clientId)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        var rent = await _context.Rents.FindAsync(id);
+        if (rent == null)
+        {
+            return false;
+        }
+
+        if (rent.State != RentState.ACTIVE)
+        {
+            throw new InvalidOperationException("Una renta finalizada no se puede editar.");
+        }
+
+        var previousClient = rent.IdClient;
+        var newStart = startDate?.Date ?? rent.StartDate;
+        var newClient = clientId ?? previousClient;
+        var startChanged = newStart.Date != rent.StartDate.Date;
+        var finishChanged = finishDate.Date != rent.FinishDate.Date;
+
+        if (startChanged || newClient != previousClient)
+        {
+            var payments = await _context.Payments.Where(p => p.IdRent == id).ToListAsync();
+            if (payments.Count > 1)
+            {
+                throw new InvalidOperationException("La renta ya tiene pagos: solo se puede cambiar la fecha de fin.");
+            }
+
+            if (newClient != previousClient)
+            {
+                await EnsureClientIsFreeAsync(newClient);
+                rent.IdClient = newClient;
+            }
+
+            rent.StartDate = newStart;
+            foreach (var payment in payments)
+            {
+                payment.Residue = DebtCalculator.MonthsDue(rent, payment.PayDate) * rent.Amount - payment.Amount;
+            }
+        }
+
+        if (startChanged || finishChanged)
+        {
+            EnsureMinimumDuration(newStart, finishDate);
+            if (finishChanged && finishDate.Date <= DateTime.Today)
+            {
+                throw new InvalidOperationException("La fecha de fin debe ser posterior a hoy. Para terminar la renta, cancélala.");
+            }
+
+            rent.FinishDate = finishDate.Date;
+            if (await DebtCalculator.GetRemainingTotalAsync(_context, rent) < 0)
+            {
+                throw new InvalidOperationException("El cliente ya pagó más meses de los que tendría el contrato.");
+            }
+        }
+
+        await _context.SaveChangesAsync();
+        await DebtCalculator.UpdateAsync(_context, rent.IdClient);
+        if (rent.IdClient != previousClient)
+        {
+            await DebtCalculator.UpdateAsync(_context, previousClient);
+        }
+        await transaction.CommitAsync();
+        return true;
     }
 
     // Eliminar una renta registrada por error: no puede estar activa ni tener pagos
@@ -179,10 +262,17 @@ public class RentService{
         return rent.DepositRefund;
     }
 
-    // Comprueba que cliente y propiedad estén libres y marca la propiedad como ocupada
-    private async Task ReserveAsync(Rent rent)
+    private static void EnsureMinimumDuration(DateTime startDate, DateTime finishDate)
     {
-        var client = await _context.Clients.FirstOrDefaultAsync(c => c.IdUser == rent.IdClient);
+        if (finishDate.Date < startDate.Date.AddMonths(MinimumMonths))
+        {
+            throw new InvalidOperationException($"El contrato debe durar al menos {MinimumMonths} meses.");
+        }
+    }
+
+    private async Task EnsureClientIsFreeAsync(long clientId)
+    {
+        var client = await _context.Clients.FirstOrDefaultAsync(c => c.IdUser == clientId);
         if (client == null)
         {
             throw new InvalidOperationException("El cliente no existe.");
@@ -193,10 +283,16 @@ public class RentService{
             throw new InvalidOperationException("El cliente no está disponible para rentar.");
         }
 
-        if (await _context.Rents.AnyAsync(r => r.IdClient == rent.IdClient && r.State == RentState.ACTIVE))
+        if (await _context.Rents.AnyAsync(r => r.IdClient == clientId && r.State == RentState.ACTIVE))
         {
             throw new InvalidOperationException("El cliente ya tiene una renta activa.");
         }
+    }
+
+    // Comprueba que cliente y propiedad estén libres y marca la propiedad como ocupada
+    private async Task ReserveAsync(Rent rent)
+    {
+        await EnsureClientIsFreeAsync(rent.IdClient);
 
         var property = await _context.Properties.FirstOrDefaultAsync(p => p.IdProperty == rent.IdProperty);
         if (property == null)

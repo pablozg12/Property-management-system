@@ -51,6 +51,49 @@ public sealed class RentAndPaymentTests : IDisposable
         return await new RentService(context).DeleteRentAsync(rent);
     }
 
+    private async Task<bool> UpdateAsync(long rent, DateTime? start, DateTime finish, long? client = null)
+    {
+        using var context = _db.CreateContext();
+        return await new RentService(context).UpdateRentAsync(rent, start, finish, client);
+    }
+
+    [Fact]
+    public async Task CorrectingARentRecalculatesTheDebtOfBothClients()
+    {
+        var wrong = _db.AddClient("a@x.y");
+        var right = _db.AddClient("b@x.y");
+        var rent = await RentAsync(wrong, _db.AddProperty(), monthsAgo: 2);
+        Assert.Equal(1000, _db.DebtOf(wrong));
+
+        await UpdateAsync(rent, DateTime.Today.AddMonths(-1), DateTime.Today.AddMonths(6), right);
+
+        Assert.Equal(0, _db.DebtOf(wrong));
+        Assert.Equal(500, _db.DebtOf(right));
+        using var context = _db.CreateContext();
+        Assert.Equal(500, context.Payments.Single().Residue);
+    }
+
+    [Fact]
+    public async Task RentsWithPaymentsOnlyAllowChangingTheFinishDate()
+    {
+        var client = _db.AddClient("a@x.y");
+        var busy = _db.AddClient("b@x.y");
+        await RentAsync(busy, _db.AddProperty());
+        var rent = await RentAsync(client, _db.AddProperty(), months: 12);
+        var finish = DateTime.Today.AddMonths(12);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UpdateAsync(rent, null, finish, busy)); // ya tiene otra renta
+        await PayAsync(rent, 3500); // ocho meses en total
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UpdateAsync(rent, DateTime.Today.AddDays(1), finish));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UpdateAsync(rent, null, DateTime.Today.AddMonths(7))); // pagó más meses
+        Assert.True(await UpdateAsync(rent, DateTime.Today, DateTime.Today.AddMonths(8), client));
+        Assert.Equal(DateTime.Today.AddMonths(8), GetRent(rent).FinishDate);
+
+        await SetStateAsync(rent, RentState.NOT_ACTIVE);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UpdateAsync(rent, null, finish));
+    }
+
     [Fact]
     public async Task RentingCollectsFirstMonthAndDepositAndOccupiesProperty()
     {

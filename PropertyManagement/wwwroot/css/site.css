@@ -501,3 +501,38 @@ a.side-menu-item:focus-visible,
 .photo-list label:has(input:checked) img {
   opacity: 0.35;
 }
+
+/* Listado de rentas */
+.add-button {
+  padding: 0.6rem 1.5rem;
+  border: 0;
+  border-radius: 4px;
+  background-color: #b9b9b9;
+  color: #1e1e1e;
+  font-weight: 600;
+}
+
+.add-button:hover {
+  background-color: #a3a3a3;
+}
+
+.rents-table {
+  min-width: 0;
+}
+
+.rent-name {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.rent-name span {
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+
+.property-form input:disabled,
+.property-form select:disabled {
+  background-color: #f3e4dd;
+  color: #5c4a42;
+}
