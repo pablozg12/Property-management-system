@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,7 @@ public sealed class WebTests : IAsyncLifetime
 
     private readonly TestDatabase _db = new();
     private readonly string _photosFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    private readonly string _idsFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
     private readonly WebApplicationFactory<Program> _factory;
 
     public WebTests()
@@ -30,6 +32,7 @@ public sealed class WebTests : IAsyncLifetime
             services.AddDbContext<ApplicationDBContext>(options => options.UseSqlite(_db.ConnectionString));
             services.Remove(services.Single(s => s.ImplementationType == typeof(DebtRefreshService)));
             services.AddSingleton(new PhotoStorage(_photosFolder));
+            services.AddSingleton(new IdDocumentStorage(_idsFolder, new EphemeralDataProtectionProvider()));
         }));
     }
 
@@ -38,7 +41,7 @@ public sealed class WebTests : IAsyncLifetime
         using var context = _db.CreateContext();
         var service = new UserService(context);
         await service.RegisterAdminAsync(new UserAdmin { Name = "Admin", LastNamePaternal = "A", Email = "admin@x.y", Password = Password });
-        await service.RegisterClientAsync(new UserClient { Name = "Ana", LastNamePaternal = "Paz", Email = "ana@x.y", Password = Password });
+        await service.RegisterClientAsync(new UserClient { Name = "Ana", LastNamePaternal = "Paz", Email = "ana@x.y", Password = Password, IdFrontFile = "f.bin", IdBackFile = "b.bin" });
     }
 
     public async Task DisposeAsync()
@@ -46,6 +49,7 @@ public sealed class WebTests : IAsyncLifetime
         await _factory.DisposeAsync();
         _db.Dispose();
         if (Directory.Exists(_photosFolder)) Directory.Delete(_photosFolder, recursive: true);
+        if (Directory.Exists(_idsFolder)) Directory.Delete(_idsFolder, recursive: true);
     }
 
     // Abre la página para obtener el token antifalsificación y envía los campos
@@ -57,6 +61,21 @@ public sealed class WebTests : IAsyncLifetime
 
         return await http.PostAsync(action, new FormUrlEncodedContent(data));
     }
+
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
+
+    // Igual que SubmitAsync, pero con archivos
+    private static async Task<HttpResponseMessage> UploadAsync(HttpClient http, string page, string action, (string, string)[] fields, params (string Key, byte[] Content)[] files)
+    {
+        var html = await http.GetStringAsync(page);
+        var form = new MultipartFormDataContent { { new StringContent(Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value), "__RequestVerificationToken" } };
+        foreach (var (key, value) in fields) form.Add(new StringContent(value), key);
+        foreach (var (key, content) in files) form.Add(new ByteArrayContent(content), key, "foto.png");
+        return await http.PostAsync(action, form);
+    }
+
+    private static Task<HttpResponseMessage> CreateClientAsync(HttpClient http, (string, string)[] fields) =>
+        UploadAsync(http, "/Users/Create", "/Users/Create", fields, ("IdFront", Png), ("IdBack", [.. Png, 1]));
 
     private async Task<HttpClient> LoginAsync(string email)
     {
@@ -141,7 +160,7 @@ public sealed class WebTests : IAsyncLifetime
     {
         var http = await LoginAsync("admin@x.y");
 
-        var response = await SubmitAsync(http, "/Users/Create", "/Users/Create", NewUser("luis@x.y", ("Debt", "-999"), ("State", "1")));
+        var response = await CreateClientAsync(http, NewUser("luis@x.y", ("Debt", "-999"), ("State", "1"), ("IdFrontFile", "otro.bin")));
 
         Assert.Equal("/Users/ListUsers", PathOf(response));
         Assert.Contains("Luis López Gil", await TextOf(response));
@@ -151,6 +170,7 @@ public sealed class WebTests : IAsyncLifetime
         Assert.Equal(0, client.Debt);
         Assert.Equal(ClientState.AVAILABLE, client.State);
         Assert.NotEqual("password1", client.Password);
+        Assert.NotEqual("otro.bin", client.IdFrontFile);
     }
 
     [Fact]
@@ -175,6 +195,8 @@ public sealed class WebTests : IAsyncLifetime
 
         Assert.Contains("El nombre es obligatorio.", text);
         Assert.Contains("El correo no es válido.", text);
+        Assert.Contains("Sube la foto del frente de la INE.", text);
+        Assert.Contains("Sube la foto del reverso de la INE.", text);
         Assert.Contains("Debe tener entre 8 y 128 caracteres.", text);
         using var context = _db.CreateContext();
         Assert.Equal(2, context.Users.Count());
@@ -192,10 +214,59 @@ public sealed class WebTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ClientIdIsEncryptedAndOnlyForAdmins()
+    {
+        var admin = await LoginAsync("admin@x.y");
+        await CreateClientAsync(admin, NewUser("luis@x.y"));
+        using var context = _db.CreateContext();
+        var client = context.Clients.AsNoTracking().Single(c => c.Email == "luis@x.y");
+        var url = $"/Users/IdDocument/{client.IdUser}?side=";
+
+        var front = await admin.GetAsync(url + "front");
+        Assert.Equal(Png, await front.Content.ReadAsByteArrayAsync());
+        Assert.Equal("image/png", front.Content.Headers.ContentType!.MediaType);
+        Assert.True(front.Headers.CacheControl!.NoStore);
+        Assert.Equal([.. Png, 1], await admin.GetByteArrayAsync(url + "back"));
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(url + "otro")).StatusCode);
+
+        // En el disco no queda la imagen original
+        Assert.All(Directory.GetFiles(_idsFolder), f => Assert.Equal(-1, File.ReadAllBytes(f).AsSpan().IndexOf(Png)));
+
+        Assert.Equal("/Account/Login", PathOf(await _factory.CreateClient().GetAsync(url + "front")));
+        Assert.Equal("/Account/AccessDenied", PathOf(await (await LoginAsync("ana@x.y")).GetAsync(url + "front")));
+
+        // Al reemplazar o eliminar no quedan archivos viejos
+        await UploadAsync(admin, "/Users/ListUsers", "/Users/Edit",
+            [("Form.Id", client.IdUser.ToString()), ("Form.Name", "Luis"), ("Form.LastNamePaternal", "López"), ("Form.Email", "luis@x.y")], ("Form.IdFront", [.. Png, 2]));
+        Assert.Equal([.. Png, 2], await admin.GetByteArrayAsync(url + "front"));
+        Assert.Equal([.. Png, 1], await admin.GetByteArrayAsync(url + "back"));
+        Assert.Equal(2, Directory.GetFiles(_idsFolder).Length);
+
+        await SubmitAsync(admin, "/Users/ListUsers", "/Users/Delete", ("id", client.IdUser.ToString()));
+        Assert.Empty(Directory.GetFiles(_idsFolder));
+    }
+
+    [Fact]
+    public async Task RejectedClientsLeaveNoIdFiles()
+    {
+        var http = await LoginAsync("admin@x.y");
+
+        var repeated = await CreateClientAsync(http, NewUser("ana@x.y"));
+        Assert.Contains("El correo ya está registrado.", await TextOf(repeated));
+
+        var fake = await UploadAsync(http, "/Users/Create", "/Users/Create", NewUser("luis@x.y"), ("IdFront", Png), ("IdBack", "<script>alert(1)</script>"u8.ToArray()));
+        Assert.Contains("deben ser JPG, PNG o WebP", await TextOf(fake));
+
+        Assert.Empty(Directory.GetFiles(_idsFolder));
+        using var context = _db.CreateContext();
+        Assert.Equal(1, context.Clients.Count());
+    }
+
+    [Fact]
     public async Task ClientListExcludesAdminsAndCanBeSearched()
     {
         var http = await LoginAsync("admin@x.y");
-        await SubmitAsync(http, "/Users/Create", "/Users/Create", NewUser("luis@x.y"));
+        await CreateClientAsync(http, NewUser("luis@x.y"));
 
         var all = WebUtility.HtmlDecode(await http.GetStringAsync("/Users/ListUsers"));
         Assert.Contains("Luis López Gil", all);

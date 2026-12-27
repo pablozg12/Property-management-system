@@ -53,6 +53,8 @@ else
                                     data-id="@client.Id" data-name="@client.Name" data-paternal="@client.LastNamePaternal"
                                     data-maternal="@client.LastNameMaternal" data-email="@client.Email"
                                     data-phone="@client.PhoneNum" data-debt="@client.DebtText"
+                                    data-id-front="@(client.HasIdFront ? Url.Action("IdDocument", new { id = client.Id, side = "front" }) : "")"
+                                    data-id-back="@(client.HasIdBack ? Url.Action("IdDocument", new { id = client.Id, side = "back" }) : "")"
                                     data-history="@(client.HasHistory ? "true" : "false")">@client.FullName</button>
                         </td>
                         <td>

@@ -32,9 +32,14 @@ public class UserService{
         return await _context.Users.FindAsync(id);
     }
 
-    // Registrar un nuevo Cliente específicamente
+    // Registrar un nuevo Cliente específicamente. La INE por los dos lados es obligatoria
     public async Task<UserClient> RegisterClientAsync(UserClient client)
     {
+        if (string.IsNullOrEmpty(client.IdFrontFile) || string.IsNullOrEmpty(client.IdBackFile))
+        {
+            throw new InvalidOperationException("La INE es obligatoria por los dos lados.");
+        }
+
         await PrepareNewUserAsync(client);
 
         _context.Clients.Add(client);
@@ -146,7 +151,7 @@ public class UserService{
         return true;
     }
 
-    // Editar los datos de contacto de un cliente. El correo es también su usuario para iniciar sesión
+    // Editar los datos de contacto de un cliente y, si se envía, su INE. El correo es también su usuario para iniciar sesión
     public async Task<bool> UpdateClientAsync(UserClient changes)
     {
         var client = await _context.Clients.FindAsync(changes.IdUser);
@@ -166,6 +171,8 @@ public class UserService{
         client.LastNameMaternal = changes.LastNameMaternal;
         client.PhoneNum = changes.PhoneNum;
         client.Email = email;
+        client.IdFrontFile = changes.IdFrontFile ?? client.IdFrontFile;
+        client.IdBackFile = changes.IdBackFile ?? client.IdBackFile;
 
         await _context.SaveChangesAsync();
         return true;

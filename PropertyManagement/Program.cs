@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using PropertyManagement.Data;
@@ -36,6 +37,11 @@ builder.Services.AddScoped<PropertyService>();
 builder.Services.AddScoped<RentService>();
 var uploadsFolder = Path.Combine(builder.Environment.ContentRootPath, "uploads");
 builder.Services.AddSingleton(new PhotoStorage(uploadsFolder));
+
+// Nombre fijo: así las INE se pueden descifrar aunque el proyecto cambie de carpeta
+builder.Services.AddDataProtection().SetApplicationName("PropertyManagement");
+var idDocumentsFolder = Path.Combine(builder.Environment.ContentRootPath, "id-documents");
+builder.Services.AddSingleton(services => new IdDocumentStorage(idDocumentsFolder, services.GetRequiredService<IDataProtectionProvider>()));
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddHostedService<DebtRefreshService>();
 

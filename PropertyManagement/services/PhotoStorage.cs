@@ -43,7 +43,7 @@ public class PhotoStorage{
     }
 
     // Se mira el contenido, porque la extensión del archivo se puede falsificar
-    private static string? DetectExtension(byte[] header)
+    internal static string? DetectExtension(byte[] header)
     {
         if (header.AsSpan().StartsWith(new byte[] { 0xFF, 0xD8, 0xFF })) return ".jpg";
         if (header.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) return ".png";

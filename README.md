@@ -55,6 +55,8 @@ Login, logout and access to the user's own profile, with two account types: admi
 
 Creation and listing of clients and administrators. Only administrators have access, and email addresses must be unique.
 
+Registering a client requires photos of both sides of their INE (official ID). They are encrypted and stored in `PropertyManagement/id-documents`, outside the public folders and the repository. Only administrators can open them, and each access is logged. The encryption keys are managed by ASP.NET and stored outside the project (on Windows, in `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`): without them, the photos cannot be recovered.
+
 ### Properties
 
 Registration of properties with their monthly payment and availability. A property with registered rents cannot be deleted.
