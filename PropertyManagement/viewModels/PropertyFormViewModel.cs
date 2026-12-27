@@ -24,5 +24,9 @@ public class PropertyFormViewModel
     [StringLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres.")]
     public string Description { get; set; } = string.Empty;
 
-    public IFormFile? Photo { get; set; }
+    // Fotos nuevas: se añaden a las que ya tiene
+    public List<IFormFile> Photos { get; set; } = new();
+
+    // Rutas de las fotos que se quitan al guardar
+    public List<string> RemovedPhotos { get; set; } = new();
 }

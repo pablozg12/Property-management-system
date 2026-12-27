@@ -1,9 +1,5 @@
 @model PropertyManagement.ViewModels.PropertyListViewModel
 
-@{
-    var photo = Model.Cards.FirstOrDefault(c => c.Id == Model.Form.Id)?.Photo;
-}
-
 <div class="modal fade" id="propertyModal" tabindex="-1" aria-labelledby="propertyModalTitle" aria-hidden="true" data-show="@(Model.ShowForm ? "true" : "false")">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <form asp-action="Save" method="post" enctype="multipart/form-data" class="modal-content property-form">
@@ -16,11 +12,11 @@
                 <div class="property-form-top">
                     <div>
                         <label class="photo-picker">
-                            <img id="photoPreview" src="@photo" alt="Foto de la propiedad" hidden="@(photo == null)" />
-                            <span class="photo-picker-text">Elegir foto</span>
-                            <input type="file" asp-for="Form.Photo" accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+                            <img id="photoPreview" alt="Foto principal" hidden />
+                            <span class="photo-picker-text">Agregar fotos</span>
+                            <input type="file" asp-for="Form.Photos" multiple accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
                         </label>
-                        <span asp-validation-for="Form.Photo"></span>
+                        <div id="photoList" class="photo-list"></div>
                     </div>
 
                     <div class="property-form-fields">

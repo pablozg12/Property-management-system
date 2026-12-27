@@ -9,7 +9,7 @@ public class PropertyCardViewModel
     public PropertyType Type { get; set; }
     public decimal MonthlyPayment { get; set; }
     public string? Description { get; set; }
-    public string? Photo { get; set; }
+    public List<string> Photos { get; set; } = new();
     public bool IsAvailable { get; set; }
     public bool HasActiveRent { get; set; }
 

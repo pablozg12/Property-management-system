@@ -4,13 +4,42 @@ const field = name => document.getElementById(`Form_${name}`);
 const deleteForm = document.getElementById('deletePropertyForm');
 const preview = document.getElementById('photoPreview');
 
-function showPhoto(url) {
-    preview.hidden = !url;
-    if (url) {
-        preview.src = url;
-    } else {
-        preview.removeAttribute('src');
-    }
+const photoList = document.getElementById('photoList');
+let currentPhotos = [];
+
+// Muestra las fotos guardadas, con la opción de quitarlas, y las que se acaban de elegir
+function showPhotos() {
+    const marked = [...photoList.querySelectorAll('input:checked')].map(input => input.value);
+    const chosen = [...field('Photos').files].map(file => URL.createObjectURL(file));
+    const first = currentPhotos[0] ?? chosen[0];
+    preview.hidden = !first;
+    if (first) preview.src = first;
+
+    photoList.replaceChildren(...[...currentPhotos, ...chosen].map((url, i) => {
+        const item = document.createElement('label');
+        const image = document.createElement('img');
+        image.src = url;
+        image.alt = `Foto ${i + 1}`;
+        item.append(image);
+
+        if (i < currentPhotos.length) {
+            const remove = document.createElement('input');
+            remove.type = 'checkbox';
+            remove.name = 'Form.RemovedPhotos';
+            remove.value = url;
+            remove.checked = marked.includes(url);
+            item.append(remove, ' Quitar');
+        } else {
+            item.append('Nueva');
+        }
+        return item;
+    }));
+}
+
+function loadPhotos(data) {
+    currentPhotos = JSON.parse(data?.photos ?? '[]');
+    photoList.replaceChildren();
+    showPhotos();
 }
 
 // El botón de eliminar solo aparece al editar, y se bloquea si hay rentas
@@ -28,7 +57,9 @@ modal.addEventListener('show.bs.modal', event => {
     const button = event.relatedTarget;
     if (!button) {
         // Se reabrió por un error: se conserva lo escrito
-        setUpDelete(document.querySelector(`[data-id="${field('Id').value}"]`)?.dataset);
+        const saved = document.querySelector(`[data-id="${field('Id').value}"]`)?.dataset;
+        setUpDelete(saved);
+        loadPhotos(saved);
         return;
     }
 
@@ -40,19 +71,16 @@ modal.addEventListener('show.bs.modal', event => {
     field('Type').value = data.type ?? '';
     field('MonthlyPayment').value = data.payment ?? '';
     field('Description').value = data.description ?? '';
-    field('Photo').value = '';
-    showPhoto(data.photo);
+    field('Photos').value = '';
+    loadPhotos(data);
 
     modal.querySelectorAll('.field-validation-error, .validation-summary-errors').forEach(e => e.textContent = '');
 });
 
-field('Photo').addEventListener('change', event => {
-    const file = event.target.files[0];
-    if (file) showPhoto(URL.createObjectURL(file));
-});
+field('Photos').addEventListener('change', showPhotos);
 
 deleteForm.addEventListener('submit', event => {
-    if (!confirm(`¿Eliminar ${deleteForm.dataset.name}? También se borrará su foto. Esta acción no se puede deshacer.`)) {
+    if (!confirm(`¿Eliminar ${deleteForm.dataset.name}? También se borrarán sus fotos. Esta acción no se puede deshacer.`)) {
         event.preventDefault();
     }
 });

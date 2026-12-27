@@ -473,3 +473,31 @@ a.side-menu-item:focus-visible,
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+
+/* Miniaturas de las fotos de una propiedad */
+.photo-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.photo-list img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.property-form .photo-list input {
+  display: inline-block;
+  width: auto;
+  vertical-align: middle;
+}
+
+.photo-list label:has(input:checked) img {
+  opacity: 0.35;
+}
