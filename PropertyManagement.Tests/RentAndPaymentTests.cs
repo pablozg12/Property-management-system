@@ -9,12 +9,17 @@ public sealed class RentAndPaymentTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private async Task<long> RentAsync(long client, long property, decimal amount = 500, int monthsAgo = 0, int months = 12)
+    private async Task<long> RentAsync(long client, long property, decimal amount = 500, int monthsAgo = 0, int months = 12, int minimum = 6)
     {
         using var context = _db.CreateContext();
-        var start = DateTime.Today.AddMonths(-monthsAgo);
-        var rent = new Rent { IdClient = client, IdProperty = property, Amount = amount, StartDate = start, FinishDate = start.AddMonths(months) };
-        await new RentService(context).AddRentAsync(rent, PayMethod.CASH);
+        var today = DateTime.Today;
+        var rent = new Rent { IdClient = client, IdProperty = property, Amount = amount, StartDate = today, FinishDate = today.AddMonths(months), MinimumMonths = minimum };
+        await new RentService(context).AddRentAsync(rent);
+        if (monthsAgo > 0)
+        {
+            var start = today.AddMonths(-monthsAgo);
+            await _db.MoveRentAsync(rent.IdRent, start, start.AddMonths(months));
+        }
         return rent.IdRent;
     }
 
@@ -51,6 +56,78 @@ public sealed class RentAndPaymentTests : IDisposable
         return await new RentService(context).DeleteRentAsync(rent);
     }
 
+    private async Task<bool> UpdateAsync(long rent, DateTime? start, DateTime finish, long? client = null)
+    {
+        using var context = _db.CreateContext();
+        return await new RentService(context).UpdateRentAsync(rent, start, finish, null, client);
+    }
+
+    [Fact]
+    public async Task CorrectingARentRecalculatesTheDebtOfBothClients()
+    {
+        var wrong = _db.AddClient("a@x.y");
+        var right = _db.AddClient("b@x.y");
+        var rent = await RentAsync(wrong, _db.AddProperty(), monthsAgo: 2);
+        Assert.Equal(1000, _db.DebtOf(wrong));
+
+        await UpdateAsync(rent, null, DateTime.Today.AddMonths(6), right);
+        Assert.Equal(0, _db.DebtOf(wrong));
+        Assert.Equal(1000, _db.DebtOf(right));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UpdateAsync(rent, DateTime.Today.AddDays(-1), DateTime.Today.AddMonths(6)));
+        await UpdateAsync(rent, DateTime.Today, DateTime.Today.AddMonths(6));
+        Assert.Equal(0, _db.DebtOf(right));
+    }
+
+    [Fact]
+    public async Task RentsCannotStartInThePast()
+    {
+        var rent = new Rent
+        {
+            IdClient = _db.AddClient("a@x.y"), IdProperty = _db.AddProperty(), Amount = 500,
+            StartDate = DateTime.Today.AddDays(-1), FinishDate = DateTime.Today.AddMonths(12)
+        };
+        using var context = _db.CreateContext();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new RentService(context).AddRentAsync(rent));
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(3, 2)]
+    public async Task TheMinimumPeriodIsChosenInTheContract(int minimum, int monthsAgo)
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RentAsync(_db.AddClient("b@x.y"), _db.AddProperty(), months: minimum - 1, minimum: minimum));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RentAsync(_db.AddClient("c@x.y"), _db.AddProperty(), minimum: 0));
+        var rent = await RentAsync(_db.AddClient("a@x.y"), _db.AddProperty(), monthsAgo: monthsAgo, minimum: minimum);
+
+        await SetStateAsync(rent, RentState.NOT_ACTIVE);
+
+        // Cumplido el periodo queda por liquidar; si no, se pierde
+        Assert.Equal(monthsAgo >= minimum, GetRent(rent).DepositSettledAt == null);
+    }
+
+    [Fact]
+    public async Task RentsWithPaymentsOnlyAllowChangingTheFinishDate()
+    {
+        var client = _db.AddClient("a@x.y");
+        var busy = _db.AddClient("b@x.y");
+        await RentAsync(busy, _db.AddProperty());
+        var rent = await RentAsync(client, _db.AddProperty(), months: 12);
+        var finish = DateTime.Today.AddMonths(12);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UpdateAsync(rent, null, finish, busy)); // ya tiene otra renta
+        await PayAsync(rent, 3500); // ocho meses en total
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UpdateAsync(rent, DateTime.Today.AddDays(1), finish));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UpdateAsync(rent, null, DateTime.Today.AddMonths(7))); // pagó más meses
+        Assert.True(await UpdateAsync(rent, DateTime.Today, DateTime.Today.AddMonths(8), client));
+        Assert.Equal(DateTime.Today.AddMonths(8), GetRent(rent).FinishDate);
+
+        await SetStateAsync(rent, RentState.NOT_ACTIVE);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UpdateAsync(rent, null, finish));
+    }
+
     [Fact]
     public async Task RentingCollectsFirstMonthAndDepositAndOccupiesProperty()
     {
@@ -62,6 +139,7 @@ public sealed class RentAndPaymentTests : IDisposable
         using var context = _db.CreateContext();
         var payment = Assert.Single(context.Payments.ToList());
         Assert.Equal(500, payment.Amount);
+        Assert.Null(payment.PayMethod);
         Assert.Equal(0, payment.Residue);
         Assert.Equal(500, GetRent(rent).Deposit);
         Assert.Null(GetRent(rent).DepositSettledAt);

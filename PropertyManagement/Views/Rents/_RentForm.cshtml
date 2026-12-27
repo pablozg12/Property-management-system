@@ -1,0 +1,83 @@
+@model PropertyManagement.ViewModels.RentListViewModel
+@using System.Globalization
+@using PropertyManagement.Services
+
+<div class="modal fade" id="rentModal" tabindex="-1" aria-labelledby="rentModalTitle" aria-hidden="true"
+     data-show="@(Model.ShowForm ? "true" : "false")">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content property-form">
+            <h2 id="rentModalTitle" class="property-form-title">Agregar renta</h2>
+            <button type="button" class="btn-close btn-close-white client-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+
+            <form asp-action="Save" method="post" class="property-form-body">
+                <div asp-validation-summary="ModelOnly" class="property-form-errors"></div>
+                <input type="hidden" asp-for="Form.Id" />
+
+                <div class="property-form-fields">
+                    <div class="full-row only-add">
+                        <label asp-for="Form.IdProperty"></label>
+                        <select asp-for="Form.IdProperty" required>
+                            <option value="">@(Model.Properties.Count == 0 ? "No hay propiedades disponibles" : "Elige una propiedad")</option>
+                            @foreach (var property in Model.Properties)
+                            {
+                                <option value="@property.Id" data-amount="@property.MonthlyPayment.ToString(CultureInfo.InvariantCulture)">@property.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Form.IdProperty"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Form.StartDate"></label>
+                        <input asp-for="Form.StartDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" data-today="@DateTime.Today.ToString("yyyy-MM-dd")" max="2100-12-31" required />
+                        <span asp-validation-for="Form.StartDate"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Form.FinishDate"></label>
+                        <input asp-for="Form.FinishDate" min="2000-01-01" max="2100-12-31" required />
+                        <span asp-validation-for="Form.FinishDate"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Form.MinimumMonths"></label>
+                        <select asp-for="Form.MinimumMonths" required>
+                            @foreach (var months in RentService.MinimumMonthsOptions)
+                            {
+                                <option value="@months">@RentService.MonthsText(months)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Form.MinimumMonths"></span>
+                    </div>
+                    <div>
+                        <span>Fecha de corte</span>
+                        <div id="rentCutoff" class="client-debt" aria-live="polite"></div>
+                    </div>
+                    <div class="full-row">
+                        <label asp-for="Form.IdClient"></label>
+                        <select asp-for="Form.IdClient" required>
+                            <option value="">@(Model.Clients.Count == 0 ? "No hay clientes disponibles" : "Elige un cliente")</option>
+                            @foreach (var client in Model.Clients)
+                            {
+                                <option value="@client.Id">@client.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Form.IdClient"></span>
+                    </div>
+                </div>
+
+                <p id="rentNote" class="history-note" aria-live="polite"></p>
+                <dl id="rentCharges" class="summary-list" aria-live="polite" hidden>
+                    <div><dt>Mensualidad</dt><dd id="chargeMonth"></dd></div>
+                    <div><dt>Depósito, solo una vez</dt><dd id="chargeDeposit"></dd></div>
+                    <div class="summary-total"><dt>Primer pago</dt><dd id="chargeFirst"></dd></div>
+                    <div><dt>Los demás meses</dt><dd id="chargeNext"></dd></div>
+                </dl>
+                <div class="property-form-buttons">
+                    <button type="submit" form="cancelRentForm" class="only-edit">Cancelar renta</button>
+                    <button type="submit">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<form asp-action="Cancel" method="post" id="cancelRentForm">
+    <input type="hidden" name="id" />
+</form>

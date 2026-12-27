@@ -61,11 +61,11 @@ Registration of properties with their monthly payment and availability. A proper
 
 ### Rents
 
-Links a client to a property for a period of at least 6 months. When the contract starts, the client pays twice the monthly amount: the first month plus a deposit. Each client and each property can only have one active rent, and clients marked as unavailable cannot start one. When a rent ends, the property becomes available again.
+Links a client to a property for a minimum period of 1, 3 or 6 months, chosen in the contract. A rent cannot start before today. The first payment is the first month plus a deposit; every other month, the client pays only the monthly amount. Each client and each property can only have one active rent, and clients marked as unavailable cannot start one. When a rent ends, the property becomes available again.
 
 ### Deposits
 
-The deposit equals one monthly payment and does not count toward the debt. If the rent is cancelled before 6 months, the client loses it. From 6 months on, the property is evaluated and any damage, electricity, water and cleaning costs are deducted; the rest is returned to the client. If the costs exceed the deposit, the difference is added to the client's debt.
+The deposit equals one monthly payment, does not count toward the debt and is not used until the rent is cancelled. If the rent is cancelled before the minimum period, the client loses it. After that period, the property is evaluated and any damage, electricity, water and cleaning costs are deducted; the rest is returned to the client. If the costs exceed the deposit, the difference is added to the client's debt.
 
 ### Payments and debts
 
@@ -78,8 +78,8 @@ A client's debt is the sum of the monthly charges, plus any costs not covered by
 | Access and profile | Done | Done |
 | Users | Done | Create and list; clients can also be searched, edited and deleted |
 | Properties | Done | Done |
-| Rents | Done | Pending |
-| Deposits | Done | Pending |
+| Rents | Done | Done |
+| Deposits | Done | Done |
 | Payments and debts | Done | Pending |
 | Reports | Pending | Pending |
 

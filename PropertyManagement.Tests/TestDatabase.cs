@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using PropertyManagement.Data;
 using PropertyManagement.Models;
+using PropertyManagement.Services;
 
 namespace PropertyManagement.Tests;
 
@@ -39,6 +40,16 @@ public sealed class TestDatabase : IDisposable
         context.Properties.Add(property);
         context.SaveChanges();
         return property.IdProperty;
+    }
+
+    // Simula que el tiempo pasó: las rentas no se pueden registrar con una fecha pasada
+    public async Task MoveRentAsync(long rentId, DateTime start, DateTime finish)
+    {
+        using var context = CreateContext();
+        var rent = context.Rents.Single(r => r.IdRent == rentId);
+        (rent.StartDate, rent.FinishDate) = (start, finish);
+        await context.SaveChangesAsync();
+        await DebtCalculator.UpdateAsync(context, rent.IdClient);
     }
 
     public decimal DebtOf(long clientId)

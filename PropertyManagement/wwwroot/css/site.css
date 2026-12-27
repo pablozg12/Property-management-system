@@ -501,3 +501,112 @@ a.side-menu-item:focus-visible,
 .photo-list label:has(input:checked) img {
   opacity: 0.35;
 }
+
+/* Listado de rentas */
+.add-button {
+  display: inline-block;
+  text-decoration: none;
+  padding: 0.6rem 1.5rem;
+  border: 0;
+  border-radius: 4px;
+  background-color: #b9b9b9;
+  color: #1e1e1e;
+  font-weight: 600;
+}
+
+.add-button:hover {
+  background-color: #a3a3a3;
+}
+
+.rents-table {
+  min-width: 0;
+}
+
+.rent-name {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.rent-name a {
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+
+.rents-table a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rents-table a:hover {
+  text-decoration: underline;
+}
+
+.rents-subtitle {
+  margin: 2rem 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.property-form input:disabled,
+.property-form select:disabled {
+  background-color: #f3e4dd;
+  color: #5c4a42;
+}
+
+/* Resumen de la renta y liquidación del depósito */
+.rent-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 2rem;
+}
+
+.rent-summary h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.summary-text {
+  margin-top: 1rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.summary-list {
+  margin: 1rem 0 1.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.summary-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+}
+
+.summary-list div[hidden] {
+  display: none;
+}
+
+.summary-list dt {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.summary-list dd {
+  margin: 0;
+  text-align: right;
+}
+
+.summary-list .summary-total dt,
+.summary-list .summary-total dd {
+  font-weight: 800;
+}
+
+.settle-form {
+  max-width: 640px;
+  margin: 0 auto 2rem;
+}
