@@ -37,9 +37,12 @@ public class RentsController : Controller
             {
                 if (form.Id == null)
                 {
-                    await AddAsync(form);
+                    var id = await AddAsync(form);
+                    TempData["Notice"] = "Renta registrada.";
+                    return RedirectToAction(nameof(Details), new { id });
                 }
-                else if (!await _rentService.UpdateRentAsync(form.Id.Value, form.StartDate, form.FinishDate!.Value, form.IdClient))
+
+                if (!await _rentService.UpdateRentAsync(form.Id.Value, form.StartDate, form.FinishDate!.Value, form.MinimumMonths, form.IdClient))
                 {
                     return NotFound();
                 }
@@ -58,38 +61,110 @@ public class RentsController : Controller
         return View(nameof(Index), list);
     }
 
-    // POST: /Rents/Cancel
+    // GET: /Rents/Details/5. Resumen de la renta
+    public async Task<IActionResult> Details(long id)
+    {
+        var details = await GetDetailsAsync(id);
+        return details == null ? NotFound() : View(details);
+    }
+
+    // POST: /Rents/Cancel. Con el periodo mínimo cumplido, primero hay que evaluar el departamento
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(long id)
     {
-        if (!await _rentService.ChangeRentStateAsync(id, RentState.NOT_ACTIVE))
+        var rent = await _rentService.GetRentByIdAsync(id);
+        if (rent == null)
         {
             TempData["Error"] = "La renta ya no existe.";
             return RedirectToAction(nameof(Index));
         }
 
-        var rent = await _rentService.GetRentByIdAsync(id);
-        TempData["Notice"] = rent!.DepositSettledAt != null
-            ? "Renta cancelada. El depósito no se devuelve."
-            : "Renta cancelada. Queda pendiente liquidar el depósito.";
-        return RedirectToAction(nameof(Index));
+        if (rent.State == RentState.ACTIVE && RentService.LosesDeposit(rent))
+        {
+            await _rentService.ChangeRentStateAsync(id, RentState.NOT_ACTIVE);
+            TempData["Notice"] = "Renta cancelada. No se cumplió el periodo mínimo: el depósito no se devuelve.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        return RedirectToAction(nameof(Settle), new { id });
+    }
+
+    // GET: /Rents/Settle/5. Formulario con los descuentos del depósito
+    [HttpGet]
+    public async Task<IActionResult> Settle(long id)
+    {
+        var details = await GetDetailsAsync(id);
+        if (details == null)
+        {
+            return NotFound();
+        }
+
+        if (details.Rent.DepositSettledAt != null || (details.Rent.State == RentState.ACTIVE && RentService.LosesDeposit(details.Rent)))
+        {
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        return View(new SettleDepositPageViewModel { Details = details });
+    }
+
+    // POST: /Rents/Settle/5. Cancela la renta, si sigue activa, y liquida el depósito
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Settle(long id, [Bind(Prefix = "Form")] SettleDepositViewModel form)
+    {
+        if (ModelState.IsValid)
+        {
+            try
+            {
+                await _rentService.FinishAndSettleAsync(id, form.ToDeductions());
+                TempData["Notice"] = "Renta cancelada y depósito liquidado.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError("", ex.Message);
+            }
+        }
+
+        var details = await GetDetailsAsync(id);
+        return details == null ? NotFound() : View(new SettleDepositPageViewModel { Details = details, Form = form });
+    }
+
+    private async Task<RentDetailsViewModel?> GetDetailsAsync(long id)
+    {
+        var rent = await _rentService.GetRentDetailsAsync(id);
+        if (rent == null)
+        {
+            return null;
+        }
+
+        return new RentDetailsViewModel
+        {
+            Rent = rent,
+            ClientName = FullName(rent.Client),
+            NextChargeDate = DebtCalculator.NextChargeDate(rent, DateTime.Today),
+            Balance = (await _rentService.GetBalancesAsync([rent]))[id]
+        };
     }
 
     // El importe sale de la propiedad y no del formulario
-    private async Task AddAsync(RentFormViewModel form)
+    private async Task<long> AddAsync(RentFormViewModel form)
     {
         var property = await _propertyService.GetPropertyByIdAsync(form.IdProperty!.Value)
             ?? throw new InvalidOperationException("La propiedad no existe.");
 
-        await _rentService.AddRentAsync(new Rent
+        var rent = new Rent
         {
             IdProperty = property.IdProperty,
             IdClient = form.IdClient!.Value,
             Amount = property.MonthlyPayment,
             StartDate = form.StartDate!.Value.Date,
-            FinishDate = form.FinishDate!.Value.Date
-        }, form.PayMethod!.Value);
+            FinishDate = form.FinishDate!.Value.Date,
+            MinimumMonths = form.MinimumMonths!.Value
+        };
+        await _rentService.AddRentAsync(rent, form.PayMethod!.Value);
+        return rent.IdRent;
     }
 
     private async Task<RentListViewModel> GetListAsync()
@@ -97,6 +172,7 @@ public class RentsController : Controller
         var rents = await _rentService.GetActiveRentsAsync();
         var balances = await _rentService.GetBalancesAsync(rents);
         var withLaterPayments = await _rentService.GetRentIdsWithLaterPaymentsAsync();
+        var unsettled = await _rentService.GetUnsettledRentsAsync();
         var rentedIds = rents.Select(r => r.IdProperty).ToHashSet();
         var tenantIds = rents.Select(r => r.IdClient).ToHashSet();
         var properties = await _propertyService.GetAllPropertiesAsync();
@@ -112,10 +188,13 @@ public class RentsController : Controller
                 ClientName = FullName(r.Client),
                 StartDate = r.StartDate,
                 FinishDate = r.FinishDate,
+                MinimumMonths = r.MinimumMonths,
                 IsPaid = balances[r.IdRent] <= 0,
                 HasLaterPayments = withLaterPayments.Contains(r.IdRent),
-                LosesDeposit = DateTime.Today < r.StartDate.Date.AddMonths(RentService.MinimumMonths)
+                LosesDeposit = RentService.LosesDeposit(r)
             }).ToList(),
+            Unsettled = unsettled.OrderBy(r => r.Property.Name)
+                .Select(r => new UnsettledRentViewModel(r.IdRent, r.Property.Name, FullName(r.Client))).ToList(),
             Properties = properties.Where(p => p.State == PropertyState.AVAILABLE && !rentedIds.Contains(p.IdProperty))
                 .OrderBy(p => p.Name).Select(p => new RentPropertyOption(p.IdProperty, p.Name, p.MonthlyPayment)).ToList(),
             Clients = clients.Where(c => c.State == ClientState.AVAILABLE && !tenantIds.Contains(c.IdUser))

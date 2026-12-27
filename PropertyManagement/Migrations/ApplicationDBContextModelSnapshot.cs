@@ -147,6 +147,9 @@ namespace PropertyManagement.Migrations
                     b.Property<long>("IdProperty")
                         .HasColumnType("bigint");
 
+                    b.Property<int>("MinimumMonths")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime(6)");
 

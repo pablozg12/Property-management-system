@@ -1,0 +1,91 @@
+@model PropertyManagement.ViewModels.RentDetailsViewModel
+@using PropertyManagement.Models
+@using PropertyManagement.Services
+@using static PropertyManagement.ViewModels.RentDetailsViewModel
+
+@{
+    ViewData["Title"] = "Resumen de la renta";
+    var rent = Model.Rent;
+    var active = rent.State == RentState.ACTIVE;
+    var photo = rent.Property.PhotoPaths.FirstOrDefault();
+}
+
+<div class="properties-header">
+    <h1>Resumen de la renta</h1>
+    <a asp-action="Index" class="add-button">Volver</a>
+</div>
+
+@if (TempData["Notice"] is string notice)
+{
+    <div class="alert alert-success" role="status">@notice</div>
+}
+
+<div class="rent-summary">
+    <section>
+        <h2>@rent.Property.Name</h2>
+        @if (photo == null)
+        {
+            <div class="property-photo property-no-photo">Sin foto</div>
+        }
+        else
+        {
+            <img src="@photo" alt="Foto de @rent.Property.Name" class="property-photo" />
+        }
+        <p class="summary-text"><strong>@Html.DisplayFor(m => m.Rent.Property.Type)</strong><br />@rent.Property.Description</p>
+    </section>
+
+    <section>
+        <h2>Contrato</h2>
+        <dl class="summary-list">
+            <div><dt>Cliente</dt><dd>@Model.ClientName</dd></div>
+            <div><dt>Situación</dt><dd>@(active ? "Activa" : "Finalizada")</dd></div>
+            <div><dt>Fecha de inicio</dt><dd>@Date(rent.StartDate)</dd></div>
+            <div><dt>Fin del contrato</dt><dd>@Date(rent.FinishDate)</dd></div>
+            <div><dt>Periodo mínimo</dt><dd>@RentService.MonthsText(rent.MinimumMonths)</dd></div>
+            @if (active)
+            {
+                <div><dt>Fecha de corte</dt><dd>@(Model.NextChargeDate is DateTime next ? Date(next) : "Sin más cobros")</dd></div>
+            }
+        </dl>
+
+        <h2>Cobros</h2>
+        <dl class="summary-list">
+            <div><dt>Mensualidad</dt><dd>@Money(rent.Amount)</dd></div>
+            <div><dt>Depósito, solo una vez</dt><dd>@Money(rent.Deposit)</dd></div>
+            <div class="summary-total"><dt>Primer pago</dt><dd>@Money(rent.Amount + rent.Deposit)</dd></div>
+            <div><dt>Los demás meses</dt><dd>@Money(rent.Amount)</dd></div>
+            <div><dt>@(Model.Balance < 0 ? "Pagado por adelantado" : "Adeudo de hoy")</dt><dd>@Money(Math.Abs(Model.Balance))</dd></div>
+        </dl>
+
+        @if (!active)
+        {
+            <h2>Depósito</h2>
+            @if (rent.DepositSettledAt == null)
+            {
+                <p>Falta liquidarlo. <a asp-action="Settle" asp-route-id="@rent.IdRent">Liquidar depósito</a></p>
+            }
+            else
+            {
+                <dl class="summary-list">
+                    <div><dt>Depósito recibido</dt><dd>@Money(rent.Deposit)</dd></div>
+                    @foreach (var deduction in rent.DepositDeductions)
+                    {
+                        <div>
+                            <dt>@Html.DisplayFor(m => deduction.Concept)@(deduction.Details == "" ? "" : $": {deduction.Details}")</dt>
+                            <dd>-@Money(deduction.Amount)</dd>
+                        </div>
+                    }
+                    <div class="summary-total"><dt>Total a regresar</dt><dd>@Money(rent.DepositRefund)</dd></div>
+                    @if (Model.DeductionsTotal > rent.Deposit)
+                    {
+                        <div><dt>Diferencia cargada al cliente</dt><dd>@Money(Model.DeductionsTotal - rent.Deposit)</dd></div>
+                    }
+                </dl>
+                @if (rent.DepositRefund == 0 && rent.DepositDeductions.Count == 0)
+                {
+                    <p>No se cumplió el periodo mínimo: el cliente pierde el depósito.</p>
+                }
+            }
+        }
+    </section>
+</div>

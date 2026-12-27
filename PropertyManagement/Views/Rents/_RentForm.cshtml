@@ -4,7 +4,7 @@
 @using PropertyManagement.Services
 
 <div class="modal fade" id="rentModal" tabindex="-1" aria-labelledby="rentModalTitle" aria-hidden="true"
-     data-show="@(Model.ShowForm ? "true" : "false")" data-minimum-months="@RentService.MinimumMonths">
+     data-show="@(Model.ShowForm ? "true" : "false")">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content property-form">
             <h2 id="rentModalTitle" class="property-form-title">Agregar renta</h2>
@@ -28,7 +28,7 @@
                     </div>
                     <div>
                         <label asp-for="Form.StartDate"></label>
-                        <input asp-for="Form.StartDate" min="2000-01-01" max="2100-12-31" required />
+                        <input asp-for="Form.StartDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" data-today="@DateTime.Today.ToString("yyyy-MM-dd")" max="2100-12-31" required />
                         <span asp-validation-for="Form.StartDate"></span>
                     </div>
                     <div>
@@ -37,10 +37,20 @@
                         <span asp-validation-for="Form.FinishDate"></span>
                     </div>
                     <div>
+                        <label asp-for="Form.MinimumMonths"></label>
+                        <select asp-for="Form.MinimumMonths" required>
+                            @foreach (var months in RentService.MinimumMonthsOptions)
+                            {
+                                <option value="@months">@RentService.MonthsText(months)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Form.MinimumMonths"></span>
+                    </div>
+                    <div>
                         <span>Fecha de corte</span>
                         <div id="rentCutoff" class="client-debt" aria-live="polite"></div>
                     </div>
-                    <div class="only-add">
+                    <div class="full-row only-add">
                         <label asp-for="Form.PayMethod"></label>
                         <select asp-for="Form.PayMethod" asp-items="Html.GetEnumSelectList<PayMethod>()" required>
                             <option value="">Elige una</option>
@@ -61,6 +71,12 @@
                 </div>
 
                 <p id="rentNote" class="history-note" aria-live="polite"></p>
+                <dl id="rentCharges" class="summary-list" aria-live="polite" hidden>
+                    <div><dt>Mensualidad</dt><dd id="chargeMonth"></dd></div>
+                    <div><dt>Depósito, solo una vez</dt><dd id="chargeDeposit"></dd></div>
+                    <div class="summary-total"><dt>Primer pago</dt><dd id="chargeFirst"></dd></div>
+                    <div><dt>Los demás meses</dt><dd id="chargeNext"></dd></div>
+                </dl>
                 <div class="property-form-buttons">
                     <button type="submit" form="cancelRentForm" class="only-edit">Cancelar renta</button>
                     <button type="submit">Guardar</button>

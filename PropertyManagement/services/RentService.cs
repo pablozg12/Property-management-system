@@ -6,8 +6,8 @@ using PropertyManagement.Data;
 using PropertyManagement.Models;
 
 public class RentService{
-    // Duración mínima del contrato. Si se cancela antes, el cliente pierde el depósito
-    public const int MinimumMonths = 6;
+    // Periodos mínimos que se pueden elegir. Si se cancela antes, el cliente pierde el depósito
+    public static readonly int[] MinimumMonthsOptions = [1, 3, 6];
 
     private readonly ApplicationDBContext _context;
 
@@ -26,6 +26,20 @@ public class RentService{
             .Include(r => r.Property).Include(r => r.Client).Include(r => r.DepositDeductions)
             .Where(r => r.State == RentState.ACTIVE)
             .ToListAsync();
+    }
+
+    // Rentas finalizadas cuyo depósito falta por liquidar
+    public async Task<List<Rent>> GetUnsettledRentsAsync(){
+        return await _context.Rents.Include(r => r.Property).Include(r => r.Client)
+            .Where(r => r.State != RentState.ACTIVE && r.DepositSettledAt == null)
+            .ToListAsync();
+    }
+
+    // Una renta con su propiedad, su cliente y los descuentos del depósito
+    public async Task<Rent?> GetRentDetailsAsync(long id){
+        return await _context.Rents
+            .Include(r => r.Property).Include(r => r.Client).Include(r => r.DepositDeductions)
+            .FirstOrDefaultAsync(r => r.IdRent == id);
     }
 
     // Lo que se debe hoy de cada renta, por ID de renta
@@ -57,7 +71,8 @@ public class RentService{
 
         MoneyRules.EnsureValid(rent.Amount);
 
-        EnsureMinimumDuration(rent.StartDate, rent.FinishDate);
+        EnsureNotPast(rent.StartDate);
+        EnsureMinimumDuration(rent.StartDate, rent.FinishDate, rent.MinimumMonths);
 
         // Serializable: evita que dos registros simultáneos renten la misma propiedad
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -82,9 +97,9 @@ public class RentService{
         await transaction.CommitAsync();
     }
 
-    // Corregir una renta activa. El inicio y el cliente solo se pueden cambiar mientras no haya más
-    // pagos que el de la firma; la fecha de fin, siempre. Con null se conserva el valor actual
-    public async Task<bool> UpdateRentAsync(long id, DateTime? startDate, DateTime finishDate, long? clientId)
+    // Corregir una renta activa. El inicio, el periodo mínimo y el cliente solo se pueden cambiar mientras no
+    // haya más pagos que el de la firma; la fecha de fin, siempre. Con null se conserva el valor actual
+    public async Task<bool> UpdateRentAsync(long id, DateTime? startDate, DateTime finishDate, int? minimumMonths, long? clientId)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
@@ -102,10 +117,17 @@ public class RentService{
         var previousClient = rent.IdClient;
         var newStart = startDate?.Date ?? rent.StartDate;
         var newClient = clientId ?? previousClient;
+        var newMinimum = minimumMonths ?? rent.MinimumMonths;
+        var minimumChanged = newMinimum != rent.MinimumMonths;
         var startChanged = newStart.Date != rent.StartDate.Date;
         var finishChanged = finishDate.Date != rent.FinishDate.Date;
 
-        if (startChanged || newClient != previousClient)
+        if (startChanged)
+        {
+            EnsureNotPast(newStart);
+        }
+
+        if (startChanged || minimumChanged || newClient != previousClient)
         {
             var payments = await _context.Payments.Where(p => p.IdRent == id).ToListAsync();
             if (payments.Count > 1)
@@ -120,15 +142,16 @@ public class RentService{
             }
 
             rent.StartDate = newStart;
+            rent.MinimumMonths = newMinimum;
             foreach (var payment in payments)
             {
                 payment.Residue = DebtCalculator.MonthsDue(rent, payment.PayDate) * rent.Amount - payment.Amount;
             }
         }
 
-        if (startChanged || finishChanged)
+        if (startChanged || finishChanged || minimumChanged)
         {
-            EnsureMinimumDuration(newStart, finishDate);
+            EnsureMinimumDuration(newStart, finishDate, newMinimum);
             if (finishChanged && finishDate.Date <= DateTime.Today)
             {
                 throw new InvalidOperationException("La fecha de fin debe ser posterior a hoy. Para terminar la renta, cancélala.");
@@ -175,7 +198,7 @@ public class RentService{
     }
 
     // Finalizar una renta: libera la propiedad y deja de cobrar mensualidades.
-    // Antes de los 6 meses se pierde el depósito; después queda pendiente de liquidar con SettleDepositAsync
+    // Antes del periodo mínimo se pierde el depósito; después queda pendiente de liquidar con SettleDepositAsync
     public async Task<bool> ChangeRentStateAsync(long id, RentState newState)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -196,21 +219,7 @@ public class RentService{
             throw new InvalidOperationException("Una renta finalizada no se puede reactivar. Registra una nueva.");
         }
 
-        rent.State = newState;
-        rent.Property.State = PropertyState.AVAILABLE;
-
-        if (DateTime.Today < rent.StartDate.Date.AddMonths(MinimumMonths))
-        {
-            rent.DepositRefund = 0;
-            rent.DepositSettledAt = DateTime.Now;
-        }
-
-        // FinishDate es el primer día sin cobro: se usa mañana para no anular una mensualidad que toque hoy
-        var tomorrow = DateTime.Today.AddDays(1);
-        if (rent.FinishDate > tomorrow)
-        {
-            rent.FinishDate = tomorrow;
-        }
+        Finish(rent);
 
         await _context.SaveChangesAsync();
         await DebtCalculator.UpdateAsync(_context, rent.IdClient);
@@ -218,9 +227,14 @@ public class RentService{
         return true;
     }
 
-    // Liquidar el depósito tras evaluar el departamento (daños, luz, agua y limpieza).
-    // Devuelve el importe que hay que entregar al cliente
-    public async Task<decimal> SettleDepositAsync(long id, List<DepositDeduction> deductions)
+    // Liquidar el depósito de una renta ya finalizada, tras evaluar el departamento (daños, luz, agua
+    // y limpieza). Devuelve el importe que hay que entregar al cliente
+    public Task<decimal> SettleDepositAsync(long id, List<DepositDeduction> deductions) => SettleAsync(id, deductions, finish: false);
+
+    // Finalizar la renta y liquidar el depósito a la vez: o se guardan las dos cosas o ninguna
+    public Task<decimal> FinishAndSettleAsync(long id, List<DepositDeduction> deductions) => SettleAsync(id, deductions, finish: true);
+
+    private async Task<decimal> SettleAsync(long id, List<DepositDeduction> deductions, bool finish)
     {
         foreach (var deduction in deductions)
         {
@@ -230,7 +244,7 @@ public class RentService{
         // Serializable: evita liquidar dos veces el mismo depósito
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-        var rent = await _context.Rents.FindAsync(id);
+        var rent = await _context.Rents.Include(r => r.Property).FirstOrDefaultAsync(r => r.IdRent == id);
         if (rent == null)
         {
             throw new InvalidOperationException("La renta no existe.");
@@ -238,7 +252,17 @@ public class RentService{
 
         if (rent.State == RentState.ACTIVE)
         {
-            throw new InvalidOperationException("Finaliza la renta antes de liquidar el depósito.");
+            if (!finish)
+            {
+                throw new InvalidOperationException("Finaliza la renta antes de liquidar el depósito.");
+            }
+
+            if (LosesDeposit(rent))
+            {
+                throw new InvalidOperationException("No se ha cumplido el periodo mínimo: el depósito no se devuelve.");
+            }
+
+            Finish(rent);
         }
 
         if (rent.DepositSettledAt != null)
@@ -262,11 +286,48 @@ public class RentService{
         return rent.DepositRefund;
     }
 
-    private static void EnsureMinimumDuration(DateTime startDate, DateTime finishDate)
+    // Si la renta se cancela hoy, el cliente pierde el depósito
+    public static bool LosesDeposit(Rent rent) => DateTime.Today < rent.StartDate.Date.AddMonths(rent.MinimumMonths);
+
+    public static string MonthsText(int months) => months == 1 ? "1 mes" : $"{months} meses";
+
+    private static void Finish(Rent rent)
     {
-        if (finishDate.Date < startDate.Date.AddMonths(MinimumMonths))
+        rent.State = RentState.NOT_ACTIVE;
+        rent.Property.State = PropertyState.AVAILABLE;
+
+        if (LosesDeposit(rent))
         {
-            throw new InvalidOperationException($"El contrato debe durar al menos {MinimumMonths} meses.");
+            rent.DepositRefund = 0;
+            rent.DepositSettledAt = DateTime.Now;
+        }
+
+        // FinishDate es el primer día sin cobro: se usa mañana para no anular una mensualidad que toque hoy
+        var tomorrow = DateTime.Today.AddDays(1);
+        if (rent.FinishDate > tomorrow)
+        {
+            rent.FinishDate = tomorrow;
+        }
+    }
+
+    private static void EnsureNotPast(DateTime startDate)
+    {
+        if (startDate.Date < DateTime.Today)
+        {
+            throw new InvalidOperationException("La fecha de inicio no puede ser anterior a hoy.");
+        }
+    }
+
+    private static void EnsureMinimumDuration(DateTime startDate, DateTime finishDate, int minimumMonths)
+    {
+        if (!MinimumMonthsOptions.Contains(minimumMonths))
+        {
+            throw new InvalidOperationException("Elige un periodo mínimo válido.");
+        }
+
+        if (finishDate.Date < startDate.Date.AddMonths(minimumMonths))
+        {
+            throw new InvalidOperationException($"El contrato debe durar al menos {MonthsText(minimumMonths)}.");
         }
     }
 

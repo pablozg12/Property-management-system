@@ -4,6 +4,9 @@ public class RentListViewModel
 {
     public List<RentRowViewModel> Rents { get; set; } = new();
 
+    // Rentas finalizadas con el depósito por liquidar
+    public List<UnsettledRentViewModel> Unsettled { get; set; } = new();
+
     // Propiedades y clientes que pueden iniciar una renta
     public List<RentPropertyOption> Properties { get; set; } = new();
     public List<RentClientOption> Clients { get; set; } = new();
@@ -23,6 +26,8 @@ public class RentRowViewModel
     public DateTime StartDate { get; set; }
     public DateTime FinishDate { get; set; }
 
+    public int MinimumMonths { get; set; }
+
     // Se calcula con los pagos: no se puede cambiar desde la pantalla
     public bool IsPaid { get; set; }
 
@@ -32,6 +37,8 @@ public class RentRowViewModel
     // Si se cancela ahora, el cliente pierde el depósito
     public bool LosesDeposit { get; set; }
 }
+
+public record UnsettledRentViewModel(long Id, string PropertyName, string ClientName);
 
 public record RentPropertyOption(long Id, string Name, decimal MonthlyPayment);
 

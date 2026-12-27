@@ -22,6 +22,9 @@ public class RentFormViewModel : IValidatableObject
     [Range(typeof(DateTime), "2000-01-01", "2100-12-31", ParseLimitsInInvariantCulture = true, ErrorMessage = "Escribe una fecha de fin válida.")]
     public DateTime? FinishDate { get; set; }
 
+    [Display(Name = "Periodo mínimo")]
+    public int? MinimumMonths { get; set; }
+
     [Display(Name = "Cliente")]
     public long? IdClient { get; set; }
 
@@ -36,6 +39,7 @@ public class RentFormViewModel : IValidatableObject
 
         if (IdProperty == null) yield return new ValidationResult("Elige una propiedad.", [nameof(IdProperty)]);
         if (StartDate == null) yield return new ValidationResult("La fecha de inicio es obligatoria.", [nameof(StartDate)]);
+        if (MinimumMonths == null) yield return new ValidationResult("Elige un periodo mínimo.", [nameof(MinimumMonths)]);
         if (IdClient == null) yield return new ValidationResult("Elige un cliente.", [nameof(IdClient)]);
         if (PayMethod == null) yield return new ValidationResult("Elige una forma de pago.", [nameof(PayMethod)]);
     }

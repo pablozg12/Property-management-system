@@ -3,7 +3,7 @@ const rentModal = document.getElementById('rentModal');
 const cancelForm = document.getElementById('cancelRentForm');
 const rentNote = document.getElementById('rentNote');
 const field = name => document.getElementById(`Form_${name}`);
-const minimumMonths = Number(rentModal.dataset.minimumMonths);
+const defaultMinimum = 6;
 
 // Las fechas se manejan como texto aaaa-mm-dd, igual que en los campos
 const toText = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0')).join('-');
@@ -32,13 +32,26 @@ function showCutoff() {
 }
 
 function showNote(data) {
-    if (data) {
-        rentNote.textContent = data.locked === 'true' ? 'Ya tiene pagos: solo se puede cambiar el fin del contrato.' : '';
-        return;
-    }
-    const amount = Number(field('IdProperty').selectedOptions[0]?.dataset.amount ?? 0);
+    rentNote.textContent = data?.locked === 'true' ? 'Ya tiene pagos: solo se puede cambiar el fin del contrato.' : '';
+
+    // Al registrar, resume los cobros: el depósito solo se cobra con la primera mensualidad
+    const amount = data ? 0 : Number(field('IdProperty').selectedOptions[0]?.dataset.amount ?? 0);
     const money = value => value.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
-    rentNote.textContent = amount ? `Al firmar se cobran ${money(amount * 2)}: primer mes y depósito de ${money(amount)} cada uno.` : '';
+    document.getElementById('rentCharges').hidden = !amount;
+    document.getElementById('chargeMonth').textContent = money(amount);
+    document.getElementById('chargeDeposit').textContent = money(amount);
+    document.getElementById('chargeFirst').textContent = money(amount * 2);
+    document.getElementById('chargeNext').textContent = money(amount);
+}
+
+// El contrato no puede durar menos que el periodo mínimo
+function extendFinish() {
+    const start = field('StartDate').value;
+    const minimum = Number(field('MinimumMonths').value);
+    if (start && minimum && field('FinishDate').value < addMonths(start, minimum)) {
+        field('FinishDate').value = addMonths(start, minimum);
+    }
+    showCutoff();
 }
 
 rentModal.addEventListener('show.bs.modal', event => {
@@ -56,12 +69,13 @@ rentModal.addEventListener('show.bs.modal', event => {
     }
 
     if (event.relatedTarget) {
-        const today = toText(new Date());
+        const today = field('StartDate').dataset.today;
         field('Id').value = id ?? '';
         field('IdProperty').value = '';
         field('PayMethod').value = '';
         field('StartDate').value = data?.start ?? today;
-        field('FinishDate').value = data?.finish ?? addMonths(today, minimumMonths);
+        field('FinishDate').value = data?.finish ?? addMonths(today, defaultMinimum);
+        field('MinimumMonths').value = data?.minimum ?? defaultMinimum;
         field('IdClient').value = data?.client ?? '';
         rentModal.querySelectorAll('.field-validation-error, .validation-summary-errors').forEach(e => e.textContent = '');
     } else if (data && !field('IdClient').value) {
@@ -72,8 +86,13 @@ rentModal.addEventListener('show.bs.modal', event => {
     const locked = data?.locked === 'true';
     if (locked) {
         field('StartDate').value = data.start;
+        field('MinimumMonths').value = data.minimum;
         field('IdClient').value = data.client;
     }
+    // Una renta que ya empezó conserva su fecha; las demás no pueden empezar antes de hoy
+    const today = field('StartDate').dataset.today;
+    field('StartDate').min = data && data.start < today ? data.start : today;
+    field('MinimumMonths').disabled = locked;
     field('StartDate').disabled = locked;
     field('IdClient').disabled = locked;
     field('IdProperty').disabled = editing;
@@ -85,26 +104,23 @@ rentModal.addEventListener('show.bs.modal', event => {
     cancelForm.elements.id.value = id ?? '';
     cancelForm.dataset.property = data?.property ?? '';
     cancelForm.dataset.losesDeposit = data?.losesDeposit ?? '';
+    cancelForm.dataset.minimum = data?.minimum ?? '';
     showCutoff();
     showNote(data);
 });
 
-field('StartDate').addEventListener('change', () => {
-    // El contrato no puede durar menos del mínimo
-    const start = field('StartDate').value;
-    if (start && field('FinishDate').value < addMonths(start, minimumMonths)) {
-        field('FinishDate').value = addMonths(start, minimumMonths);
-    }
-    showCutoff();
-});
+field('StartDate').addEventListener('change', extendFinish);
+field('MinimumMonths').addEventListener('change', extendFinish);
 field('FinishDate').addEventListener('change', showCutoff);
 field('IdProperty').addEventListener('change', () => showNote());
 
+// Con el periodo mínimo cumplido no se pregunta: lleva al formulario para liquidar el depósito
 cancelForm.addEventListener('submit', event => {
-    const deposit = cancelForm.dataset.losesDeposit === 'true'
-        ? `Como no se cumplen ${minimumMonths} meses, el cliente pierde el depósito.`
-        : 'El depósito quedará pendiente de liquidar.';
-    if (!confirm(`¿Cancelar la renta de ${cancelForm.dataset.property}? ${deposit} Esta acción no se puede deshacer.`)) {
+    const { property, minimum, losesDeposit } = cancelForm.dataset;
+    if (losesDeposit !== 'true') return;
+
+    const period = minimum === '1' ? '1 mes' : `${minimum} meses`;
+    if (!confirm(`¿Cancelar la renta de ${property}? No se ha cumplido el periodo mínimo de ${period}: el cliente pierde el depósito. Esta acción no se puede deshacer.`)) {
         event.preventDefault();
     }
 });

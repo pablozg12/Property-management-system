@@ -20,6 +20,14 @@ public static class DebtCalculator{
         return months;
     }
 
+    // Día en que se cobra la siguiente mensualidad; null si el contrato ya no tiene más cobros.
+    // La primera se paga al firmar, así que nunca es la de inicio
+    public static DateTime? NextChargeDate(Rent rent, DateTime today)
+    {
+        var next = rent.StartDate.Date.AddMonths(Math.Max(1, MonthsDue(rent, today)));
+        return rent.State == RentState.ACTIVE && next < rent.FinishDate.Date ? next : null;
+    }
+
     // Parte de los descuentos que no cubre el depósito: se cobra al cliente.
     // Requiere tener cargados los DepositDeductions de la renta
     private static decimal DepositExcess(Rent rent) =>

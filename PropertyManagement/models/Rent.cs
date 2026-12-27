@@ -19,6 +19,9 @@ namespace PropertyManagement.Models;
         public DateTime StartDate {get; set;}
         public DateTime FinishDate {get; set;}
 
+        // Meses que hay que cumplir para no perder el depósito. Se elige al hacer el contrato
+        public int MinimumMonths {get; set;} = 6;
+
         // Pago de cada mes
         [Column(TypeName = "decimal(10,2)")]
         public decimal Amount {get; set;}

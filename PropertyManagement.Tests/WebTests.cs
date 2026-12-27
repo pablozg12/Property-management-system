@@ -353,13 +353,14 @@ public sealed class WebTests : IAsyncLifetime
         static string Date(DateTime date) => date.ToString("yyyy-MM-dd");
         (string, string)[] Fields(DateTime finish) =>
             [("Form.IdProperty", property.ToString()), ("Form.IdClient", client.ToString()), ("Form.PayMethod", "1"),
-             ("Form.StartDate", Date(DateTime.Today)), ("Form.FinishDate", Date(finish)), ("Form.Amount", "1")];
+             ("Form.StartDate", Date(DateTime.Today)), ("Form.FinishDate", Date(finish)), ("Form.MinimumMonths", "6"), ("Form.Amount", "1")];
 
         Assert.Contains("Elige una propiedad.", await TextOf(await SubmitAsync(http, "/Rents", "/Rents/Save", ("Form.FinishDate", "2030-01-01"))));
         Assert.Contains("al menos 6 meses", await TextOf(await SubmitAsync(http, "/Rents", "/Rents/Save", Fields(DateTime.Today.AddMonths(5)))));
 
         var added = await SubmitAsync(http, "/Rents", "/Rents/Save", Fields(DateTime.Today.AddMonths(6)));
-        Assert.Contains("<td>Pagado</td>", await TextOf(added));
+        Assert.Contains("$1,000.00", await TextOf(added)); // resumen: primer mes y depósito
+        Assert.Contains("<td>Pagado</td>", await http.GetStringAsync("/Rents"));
         using var context = _db.CreateContext();
         var rent = Assert.Single(context.Rents.AsNoTracking().ToList());
         Assert.Equal((500m, 500m, client), (rent.Amount, rent.Deposit, rent.IdClient)); // el importe es el de la propiedad
@@ -369,8 +370,37 @@ public sealed class WebTests : IAsyncLifetime
         Assert.Equal((DateTime.Today, DateTime.Today.AddMonths(9), client), (rent.StartDate, rent.FinishDate, rent.IdClient));
 
         var cancelled = await SubmitAsync(http, "/Rents", "/Rents/Cancel", ("id", rent.IdRent.ToString()));
-        Assert.Contains("El depósito no se devuelve.", await TextOf(cancelled));
+        Assert.Contains("el depósito no se devuelve.", await TextOf(cancelled));
         Assert.Equal(PropertyState.AVAILABLE, _db.StateOf(property));
+    }
+
+    [Fact]
+    public async Task CancellingAfterTheMinimumPeriodAsksForTheDeductions()
+    {
+        var property = _db.AddProperty();
+        var rent = new Rent
+        {
+            IdClient = _db.AddClient("inquilino@x.y"), IdProperty = property, Amount = 500, MinimumMonths = 1,
+            StartDate = DateTime.Today, FinishDate = DateTime.Today.AddMonths(6)
+        };
+        using (var context = _db.CreateContext())
+        {
+            await new RentService(context).AddRentAsync(rent, PayMethod.CASH);
+        }
+        await _db.MoveRentAsync(rent.IdRent, DateTime.Today.AddMonths(-1), DateTime.Today.AddMonths(6));
+        var http = await LoginAsync("admin@x.y");
+        var page = $"/Rents/Settle/{rent.IdRent}";
+
+        Assert.Equal(page, PathOf(await SubmitAsync(http, "/Rents", "/Rents/Cancel", ("id", rent.IdRent.ToString()))));
+        Assert.Equal(PropertyState.NOT_AVAILABLE, _db.StateOf(property)); // hasta enviar el formulario no se cancela
+
+        Assert.Contains("Escribe el importe de los daños.", await TextOf(await SubmitAsync(http, page, page, ("Form.DamageDetails", "Puerta rota"))));
+        var settled = await TextOf(await SubmitAsync(http, page, page, ("Form.Damage", "120.50"), ("Form.DamageDetails", "Puerta rota"), ("Form.Water", "80")));
+
+        Assert.Contains("Puerta rota", settled);
+        Assert.Contains("$299.50", settled);
+        Assert.Equal(PropertyState.AVAILABLE, _db.StateOf(property));
+        Assert.Contains("ya está liquidado", await TextOf(await SubmitAsync(http, "/Rents", page, ("Form.Water", "10"))));
     }
 
     [Fact]
@@ -382,11 +412,12 @@ public sealed class WebTests : IAsyncLifetime
             var registered = new Rent
             {
                 IdClient = _db.AddClient("inquilino@x.y"), IdProperty = _db.AddProperty(), Amount = 500,
-                StartDate = DateTime.Today.AddMonths(-1), FinishDate = DateTime.Today.AddMonths(6)
+                StartDate = DateTime.Today, FinishDate = DateTime.Today.AddMonths(6)
             };
             await new RentService(context).AddRentAsync(registered, PayMethod.CASH);
             rent = registered.IdRent;
         }
+        await _db.MoveRentAsync(rent, DateTime.Today.AddMonths(-1), DateTime.Today.AddMonths(6));
         var http = await LoginAsync("admin@x.y");
         Assert.Contains("<td>Sin pagar</td>", await http.GetStringAsync("/Rents"));
 

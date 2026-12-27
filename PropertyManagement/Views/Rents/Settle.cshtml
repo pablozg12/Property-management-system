@@ -1,0 +1,76 @@
+@model PropertyManagement.ViewModels.SettleDepositPageViewModel
+@using System.Globalization
+@using PropertyManagement.Models
+@using static PropertyManagement.ViewModels.RentDetailsViewModel
+
+@{
+    ViewData["Title"] = "Liquidar depósito";
+    var rent = Model.Details.Rent;
+    var active = rent.State == RentState.ACTIVE;
+    var balance = Model.Details.Balance;
+}
+
+<div class="properties-header">
+    <h1>@(active ? "Cancelar renta" : "Liquidar depósito") - @rent.Property.Name</h1>
+    <a asp-action="Index" class="add-button">Volver</a>
+</div>
+
+<div class="property-form settle-form">
+    <form asp-action="Settle" asp-route-id="@rent.IdRent" method="post" id="settleForm" class="property-form-body"
+          data-deposit="@rent.Deposit.ToString(CultureInfo.InvariantCulture)" data-property="@rent.Property.Name" data-active="@(active ? "true" : "false")">
+        <p>Cliente: <strong>@Model.Details.ClientName</strong>. Escribe lo que se descuenta del depósito; lo que no aplique, déjalo vacío.</p>
+        <div asp-validation-summary="ModelOnly" class="property-form-errors"></div>
+
+        <div class="property-form-fields">
+            <div>
+                <label asp-for="Form.Damage"></label>
+                <input asp-for="Form.Damage" type="number" min="0" max="99999999.99" step="0.01" class="deduction" placeholder="0.00" />
+                <span asp-validation-for="Form.Damage"></span>
+            </div>
+            <div>
+                <label asp-for="Form.Electricity"></label>
+                <input asp-for="Form.Electricity" type="number" min="0" max="99999999.99" step="0.01" class="deduction" placeholder="0.00" />
+                <span asp-validation-for="Form.Electricity"></span>
+            </div>
+            <div>
+                <label asp-for="Form.Water"></label>
+                <input asp-for="Form.Water" type="number" min="0" max="99999999.99" step="0.01" class="deduction" placeholder="0.00" />
+                <span asp-validation-for="Form.Water"></span>
+            </div>
+            <div>
+                <label asp-for="Form.Cleaning"></label>
+                <input asp-for="Form.Cleaning" type="number" min="0" max="99999999.99" step="0.01" class="deduction" placeholder="0.00" />
+                <span asp-validation-for="Form.Cleaning"></span>
+            </div>
+            <div class="full-row">
+                <label asp-for="Form.DamageDetails"></label>
+                <textarea asp-for="Form.DamageDetails" rows="3" maxlength="1000"></textarea>
+                <span asp-validation-for="Form.DamageDetails"></span>
+            </div>
+        </div>
+
+        <dl class="summary-list" aria-live="polite">
+            <div><dt>Depósito recibido</dt><dd>@Money(rent.Deposit)</dd></div>
+            <div><dt>Descuentos</dt><dd id="settleDeductions">@Money(0)</dd></div>
+            <div class="summary-total"><dt>Total a regresar</dt><dd id="settleRefund">@Money(rent.Deposit)</dd></div>
+            <div id="settleExcessRow" hidden><dt>Diferencia que se cobra al cliente</dt><dd id="settleExcess"></dd></div>
+        </dl>
+
+        @if (balance != 0)
+        {
+            <p class="history-note">
+                @(balance > 0
+                    ? $"El cliente también debe {Money(balance)} de esta renta. No se descuenta del depósito."
+                    : $"El cliente tiene {Money(-balance)} pagados por adelantado. No están incluidos en el total a regresar.")
+            </p>
+        }
+
+        <div class="property-form-buttons">
+            <button type="submit">@(active ? "Cancelar renta y liquidar" : "Liquidar depósito")</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/settle.js" asp-append-version="true"></script>
+}
