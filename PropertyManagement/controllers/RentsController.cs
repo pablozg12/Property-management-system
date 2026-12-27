@@ -163,7 +163,7 @@ public class RentsController : Controller
             FinishDate = form.FinishDate!.Value.Date,
             MinimumMonths = form.MinimumMonths!.Value
         };
-        await _rentService.AddRentAsync(rent, form.PayMethod!.Value);
+        await _rentService.AddRentAsync(rent);
         return rent.IdRent;
     }
 

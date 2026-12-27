@@ -14,7 +14,7 @@ public sealed class RentAndPaymentTests : IDisposable
         using var context = _db.CreateContext();
         var today = DateTime.Today;
         var rent = new Rent { IdClient = client, IdProperty = property, Amount = amount, StartDate = today, FinishDate = today.AddMonths(months), MinimumMonths = minimum };
-        await new RentService(context).AddRentAsync(rent, PayMethod.CASH);
+        await new RentService(context).AddRentAsync(rent);
         if (monthsAgo > 0)
         {
             var start = today.AddMonths(-monthsAgo);
@@ -89,7 +89,7 @@ public sealed class RentAndPaymentTests : IDisposable
         };
         using var context = _db.CreateContext();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new RentService(context).AddRentAsync(rent, PayMethod.CASH));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new RentService(context).AddRentAsync(rent));
     }
 
     [Theory]
@@ -139,6 +139,7 @@ public sealed class RentAndPaymentTests : IDisposable
         using var context = _db.CreateContext();
         var payment = Assert.Single(context.Payments.ToList());
         Assert.Equal(500, payment.Amount);
+        Assert.Null(payment.PayMethod);
         Assert.Equal(0, payment.Residue);
         Assert.Equal(500, GetRent(rent).Deposit);
         Assert.Null(GetRent(rent).DepositSettledAt);

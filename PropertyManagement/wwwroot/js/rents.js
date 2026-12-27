@@ -44,11 +44,11 @@ function showNote(data) {
     document.getElementById('chargeNext').textContent = money(amount);
 }
 
-// El contrato no puede durar menos que el periodo mínimo
-function extendFinish() {
+// Al cambiar el inicio o el periodo mínimo, el contrato termina al cumplirse ese periodo. Después se puede alargar
+function updateFinish() {
     const start = field('StartDate').value;
     const minimum = Number(field('MinimumMonths').value);
-    if (start && minimum && field('FinishDate').value < addMonths(start, minimum)) {
+    if (start && minimum) {
         field('FinishDate').value = addMonths(start, minimum);
     }
     showCutoff();
@@ -72,7 +72,6 @@ rentModal.addEventListener('show.bs.modal', event => {
         const today = field('StartDate').dataset.today;
         field('Id').value = id ?? '';
         field('IdProperty').value = '';
-        field('PayMethod').value = '';
         field('StartDate').value = data?.start ?? today;
         field('FinishDate').value = data?.finish ?? addMonths(today, defaultMinimum);
         field('MinimumMonths').value = data?.minimum ?? defaultMinimum;
@@ -96,7 +95,6 @@ rentModal.addEventListener('show.bs.modal', event => {
     field('StartDate').disabled = locked;
     field('IdClient').disabled = locked;
     field('IdProperty').disabled = editing;
-    field('PayMethod').disabled = editing;
     rentModal.querySelectorAll('.only-add').forEach(e => e.hidden = editing);
     rentModal.querySelectorAll('.only-edit').forEach(e => e.hidden = !editing);
 
@@ -109,8 +107,8 @@ rentModal.addEventListener('show.bs.modal', event => {
     showNote(data);
 });
 
-field('StartDate').addEventListener('change', extendFinish);
-field('MinimumMonths').addEventListener('change', extendFinish);
+field('StartDate').addEventListener('change', updateFinish);
+field('MinimumMonths').addEventListener('change', updateFinish);
 field('FinishDate').addEventListener('change', showCutoff);
 field('IdProperty').addEventListener('change', () => showNote());
 

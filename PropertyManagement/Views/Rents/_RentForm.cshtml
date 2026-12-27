@@ -1,6 +1,5 @@
 @model PropertyManagement.ViewModels.RentListViewModel
 @using System.Globalization
-@using PropertyManagement.Models
 @using PropertyManagement.Services
 
 <div class="modal fade" id="rentModal" tabindex="-1" aria-labelledby="rentModalTitle" aria-hidden="true"
@@ -49,13 +48,6 @@
                     <div>
                         <span>Fecha de corte</span>
                         <div id="rentCutoff" class="client-debt" aria-live="polite"></div>
-                    </div>
-                    <div class="full-row only-add">
-                        <label asp-for="Form.PayMethod"></label>
-                        <select asp-for="Form.PayMethod" asp-items="Html.GetEnumSelectList<PayMethod>()" required>
-                            <option value="">Elige una</option>
-                        </select>
-                        <span asp-validation-for="Form.PayMethod"></span>
                     </div>
                     <div class="full-row">
                         <label asp-for="Form.IdClient"></label>

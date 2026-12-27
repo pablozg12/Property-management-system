@@ -67,7 +67,7 @@ public class RentService{
 
     // Registrar una renta. rent.Amount es el pago mensual: cada mes se suma a la deuda del cliente.
     // Al firmar se paga el doble: el primer mes (queda como pago) y un depósito del mismo importe
-    public async Task AddRentAsync(Rent rent, PayMethod payMethod){
+    public async Task AddRentAsync(Rent rent){
 
         MoneyRules.EnsureValid(rent.Amount);
 
@@ -88,7 +88,6 @@ public class RentService{
             Amount = rent.Amount,
             Residue = (DebtCalculator.MonthsDue(rent, DateTime.Today) - 1) * rent.Amount,
             PayDate = DateTime.Now,
-            PayMethod = payMethod,
             Details = "Primer mes"
         });
         await _context.SaveChangesAsync();

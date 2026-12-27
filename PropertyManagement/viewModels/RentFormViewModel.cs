@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using PropertyManagement.Models;
 
 namespace PropertyManagement.ViewModels;
 
@@ -28,10 +27,6 @@ public class RentFormViewModel : IValidatableObject
     [Display(Name = "Cliente")]
     public long? IdClient { get; set; }
 
-    [Display(Name = "Forma de pago")]
-    [EnumDataType(typeof(PayMethod), ErrorMessage = "Elige una forma de pago válida.")]
-    public PayMethod? PayMethod { get; set; }
-
     // Al editar, los campos bloqueados no se envían y conservan su valor
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -41,6 +36,5 @@ public class RentFormViewModel : IValidatableObject
         if (StartDate == null) yield return new ValidationResult("La fecha de inicio es obligatoria.", [nameof(StartDate)]);
         if (MinimumMonths == null) yield return new ValidationResult("Elige un periodo mínimo.", [nameof(MinimumMonths)]);
         if (IdClient == null) yield return new ValidationResult("Elige un cliente.", [nameof(IdClient)]);
-        if (PayMethod == null) yield return new ValidationResult("Elige una forma de pago.", [nameof(PayMethod)]);
     }
 }

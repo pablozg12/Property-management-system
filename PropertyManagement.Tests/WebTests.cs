@@ -218,7 +218,7 @@ public sealed class WebTests : IAsyncLifetime
             {
                 IdClient = tenant, IdProperty = _db.AddProperty("Departamento E"), Amount = 500,
                 StartDate = DateTime.Today, FinishDate = DateTime.Today.AddMonths(6)
-            }, PayMethod.CASH);
+            });
         }
         var http = await LoginAsync("admin@x.y");
         Assert.Contains("Departamento E", await http.GetStringAsync("/Users/ListUsers"));
@@ -271,7 +271,7 @@ public sealed class WebTests : IAsyncLifetime
             {
                 IdClient = _db.AddClient("inquilino@x.y"), IdProperty = rented, Amount = 500,
                 StartDate = DateTime.Today, FinishDate = DateTime.Today.AddMonths(6)
-            }, PayMethod.CASH);
+            });
         }
         var http = await LoginAsync("admin@x.y");
 
@@ -352,7 +352,7 @@ public sealed class WebTests : IAsyncLifetime
         var http = await LoginAsync("admin@x.y");
         static string Date(DateTime date) => date.ToString("yyyy-MM-dd");
         (string, string)[] Fields(DateTime finish) =>
-            [("Form.IdProperty", property.ToString()), ("Form.IdClient", client.ToString()), ("Form.PayMethod", "1"),
+            [("Form.IdProperty", property.ToString()), ("Form.IdClient", client.ToString()),
              ("Form.StartDate", Date(DateTime.Today)), ("Form.FinishDate", Date(finish)), ("Form.MinimumMonths", "6"), ("Form.Amount", "1")];
 
         Assert.Contains("Elige una propiedad.", await TextOf(await SubmitAsync(http, "/Rents", "/Rents/Save", ("Form.FinishDate", "2030-01-01"))));
@@ -385,7 +385,7 @@ public sealed class WebTests : IAsyncLifetime
         };
         using (var context = _db.CreateContext())
         {
-            await new RentService(context).AddRentAsync(rent, PayMethod.CASH);
+            await new RentService(context).AddRentAsync(rent);
         }
         await _db.MoveRentAsync(rent.IdRent, DateTime.Today.AddMonths(-1), DateTime.Today.AddMonths(6));
         var http = await LoginAsync("admin@x.y");
@@ -414,7 +414,7 @@ public sealed class WebTests : IAsyncLifetime
                 IdClient = _db.AddClient("inquilino@x.y"), IdProperty = _db.AddProperty(), Amount = 500,
                 StartDate = DateTime.Today, FinishDate = DateTime.Today.AddMonths(6)
             };
-            await new RentService(context).AddRentAsync(registered, PayMethod.CASH);
+            await new RentService(context).AddRentAsync(registered);
             rent = registered.IdRent;
         }
         await _db.MoveRentAsync(rent, DateTime.Today.AddMonths(-1), DateTime.Today.AddMonths(6));

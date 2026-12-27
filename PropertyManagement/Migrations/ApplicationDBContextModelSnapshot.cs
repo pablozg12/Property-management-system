@@ -71,7 +71,7 @@ namespace PropertyManagement.Migrations
                     b.Property<DateTime>("PayDate")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<int>("PayMethod")
+                    b.Property<int?>("PayMethod")
                         .HasColumnType("int");
 
                     b.Property<decimal>("Residue")

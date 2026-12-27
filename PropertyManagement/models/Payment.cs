@@ -21,5 +21,6 @@ namespace PropertyManagement.Models;
         [ForeignKey("IdRent")]
         public Rent Rent {get; set;} = null!;
 
-        public PayMethod PayMethod {get; set;}
+        // Vacía en el primer pago, que se registra junto con la renta
+        public PayMethod? PayMethod {get; set;}
     }
