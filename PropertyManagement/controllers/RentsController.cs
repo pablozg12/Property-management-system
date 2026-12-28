@@ -142,7 +142,7 @@ public class RentsController : Controller
         return new RentDetailsViewModel
         {
             Rent = rent,
-            ClientName = FullName(rent.Client),
+            ClientName = rent.Client.FullName,
             NextChargeDate = DebtCalculator.NextChargeDate(rent, DateTime.Today),
             Balance = (await _rentService.GetBalancesAsync([rent]))[id]
         };
@@ -174,8 +174,9 @@ public class RentsController : Controller
         var withLaterPayments = await _rentService.GetRentIdsWithLaterPaymentsAsync();
         var unsettled = await _rentService.GetUnsettledRentsAsync();
         var rentedIds = rents.Select(r => r.IdProperty).ToHashSet();
-        var tenantIds = rents.Select(r => r.IdClient).ToHashSet();
+        var busyOwners = rents.ToLookup(r => r.IdClient, r => r.Property.IdOwner);
         var properties = await _propertyService.GetAllPropertiesAsync();
+        var owners = properties.Select(p => p.IdOwner).ToHashSet();
         var clients = await _userService.GetClientsAsync();
 
         return new RentListViewModel
@@ -184,8 +185,10 @@ public class RentsController : Controller
             {
                 Id = r.IdRent,
                 PropertyName = r.Property.Name,
+                IdOwner = r.Property.IdOwner,
+                OwnerName = r.Property.Owner.FullName,
                 IdClient = r.IdClient,
-                ClientName = FullName(r.Client),
+                ClientName = r.Client.FullName,
                 StartDate = r.StartDate,
                 FinishDate = r.FinishDate,
                 MinimumMonths = r.MinimumMonths,
@@ -194,13 +197,13 @@ public class RentsController : Controller
                 LosesDeposit = RentService.LosesDeposit(r)
             }).ToList(),
             Unsettled = unsettled.OrderBy(r => r.Property.Name)
-                .Select(r => new UnsettledRentViewModel(r.IdRent, r.Property.Name, FullName(r.Client))).ToList(),
+                .Select(r => new UnsettledRentViewModel(r.IdRent, r.Property.Name, r.Property.Owner.FullName, r.Client.FullName)).ToList(),
             Properties = properties.Where(p => p.State == PropertyState.AVAILABLE && !rentedIds.Contains(p.IdProperty))
-                .OrderBy(p => p.Name).Select(p => new RentPropertyOption(p.IdProperty, p.Name, p.MonthlyPayment)).ToList(),
-            Clients = clients.Where(c => c.State == ClientState.AVAILABLE && !tenantIds.Contains(c.IdUser))
-                .Select(c => new RentClientOption(c.IdUser, FullName(c))).OrderBy(c => c.Name).ToList()
+                .OrderBy(p => p.Name).Select(p => new RentPropertyOption(p.IdProperty, p.Name, p.MonthlyPayment, p.IdOwner, p.Owner.FullName)).ToList(),
+            // Se omite a quien ya renta con todos los dueños; si el superadmin elige una propiedad, la página oculta al resto
+            Clients = clients.Where(c => c.State == ClientState.AVAILABLE
+                    && !owners.All(o => busyOwners[c.IdUser].Contains(o) || c.Links.Any(l => l.IdAdmin == o && l.IsBlocked)))
+                .Select(c => new RentClientOption(c.IdUser, c.FullName, busyOwners[c.IdUser].ToList())).OrderBy(c => c.Name).ToList()
         };
     }
-
-    private static string FullName(User user) => $"{user.Name} {user.LastNamePaternal} {user.LastNameMaternal}".Trim();
 }

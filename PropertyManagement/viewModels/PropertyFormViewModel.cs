@@ -24,6 +24,9 @@ public class PropertyFormViewModel
     [StringLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres.")]
     public string Description { get; set; } = string.Empty;
 
+    // Dueño de la propiedad. Solo se tiene en cuenta si lo envía el superadmin
+    public long? IdOwner { get; set; }
+
     // Fotos nuevas: se añaden a las que ya tiene
     public List<IFormFile> Photos { get; set; } = new();
 

@@ -22,6 +22,24 @@ namespace PropertyManagement.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("PropertyManagement.Models.ClientLink", b =>
+                {
+                    b.Property<long>("IdClient")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("IdAdmin")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsBlocked")
+                        .HasColumnType("tinyint(1)");
+
+                    b.HasKey("IdClient", "IdAdmin");
+
+                    b.HasIndex("IdAdmin");
+
+                    b.ToTable("ClientLinks");
+                });
+
             modelBuilder.Entity("PropertyManagement.Models.DepositDeduction", b =>
                 {
                     b.Property<long>("IdDeduction")
@@ -95,6 +113,9 @@ namespace PropertyManagement.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
 
+                    b.Property<long>("IdOwner")
+                        .HasColumnType("bigint");
+
                     b.Property<decimal>("MonthlyPayment")
                         .HasColumnType("decimal(10,2)");
 
@@ -114,6 +135,8 @@ namespace PropertyManagement.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("IdProperty");
+
+                    b.HasIndex("IdOwner");
 
                     b.ToTable("Properties");
                 });
@@ -254,6 +277,25 @@ namespace PropertyManagement.Migrations
                     b.HasDiscriminator().HasValue("UserClient");
                 });
 
+            modelBuilder.Entity("PropertyManagement.Models.ClientLink", b =>
+                {
+                    b.HasOne("PropertyManagement.Models.UserAdmin", "Admin")
+                        .WithMany()
+                        .HasForeignKey("IdAdmin")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PropertyManagement.Models.UserClient", "Client")
+                        .WithMany("Links")
+                        .HasForeignKey("IdClient")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("Client");
+                });
+
             modelBuilder.Entity("PropertyManagement.Models.DepositDeduction", b =>
                 {
                     b.HasOne("PropertyManagement.Models.Rent", "Rent")
@@ -274,6 +316,17 @@ namespace PropertyManagement.Migrations
                         .IsRequired();
 
                     b.Navigation("Rent");
+                });
+
+            modelBuilder.Entity("PropertyManagement.Models.Property", b =>
+                {
+                    b.HasOne("PropertyManagement.Models.UserAdmin", "Owner")
+                        .WithMany()
+                        .HasForeignKey("IdOwner")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("PropertyManagement.Models.Rent", b =>
@@ -302,6 +355,8 @@ namespace PropertyManagement.Migrations
 
             modelBuilder.Entity("PropertyManagement.Models.UserClient", b =>
                 {
+                    b.Navigation("Links");
+
                     b.Navigation("Rents");
                 });
 #pragma warning restore 612, 618

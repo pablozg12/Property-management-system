@@ -21,10 +21,27 @@ public class UserService{
         return await _context.Users.ToListAsync();
     }
 
-    // Obtener los clientes con sus rentas y propiedades
+    // Obtener los clientes con sus rentas y propiedades. Un administrador solo recibe los de su negocio
     public async Task<List<UserClient>> GetClientsAsync()
     {
-        return await _context.Clients.Include(c => c.Rents).ThenInclude(r => r.Property).ToListAsync();
+        return await _context.Clients.Include(c => c.Links)
+            .Include(c => c.Rents).ThenInclude(r => r.Property)
+            .Include(c => c.Rents).ThenInclude(r => r.DepositDeductions)
+            .AsSplitQuery().ToListAsync();
+    }
+
+    // Lo que debe hoy cada cliente, contando solo las rentas que puede ver quien consulta
+    public async Task<Dictionary<long, decimal>> GetDebtsAsync(List<UserClient> clients)
+    {
+        var balances = await DebtCalculator.GetBalancesAsync(_context, clients.SelectMany(c => c.Rents).ToList());
+        return clients.ToDictionary(c => c.IdUser, c => c.Rents.Sum(r => balances[r.IdRent]));
+    }
+
+    // Clientes que también están en otro negocio: sus datos solo los cambia el superadmin
+    public async Task<HashSet<long>> GetSharedClientIdsAsync()
+    {
+        return (await _context.ClientLinks.IgnoreQueryFilters()
+            .Where(l => l.IdAdmin != _context.CurrentUserId).Select(l => l.IdClient).Distinct().ToListAsync()).ToHashSet();
     }
 
     // Obtener los administradores por nombre. Sin seguimiento: un error al editar no altera lo que se muestra
@@ -49,6 +66,12 @@ public class UserService{
 
         await PrepareNewUserAsync(client);
 
+        // Queda en el negocio de quien lo registra
+        if (_context.CurrentUserId != 0)
+        {
+            client.Links.Add(new ClientLink { IdAdmin = _context.CurrentUserId });
+        }
+
         _context.Clients.Add(client);
         await _context.SaveChangesAsync();
         return client;
@@ -69,7 +92,7 @@ public class UserService{
     {
         user.Email = user.Email.Trim();
 
-        if (await _context.Users.AnyAsync(u => u.Email == user.Email))
+        if (await _context.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == user.Email))
         {
             throw new InvalidOperationException("El correo ya está registrado.");
         }
@@ -81,7 +104,7 @@ public class UserService{
     public async Task<User?> AuthenticateAsync(string email, string password)
     {
         email = email.Trim();
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+        var user = await _context.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Email == email);
         if (user == null || !IsHashed(user.Password))
         {
             return null;
@@ -158,13 +181,23 @@ public class UserService{
         return true;
     }
 
-    // Editar los datos de contacto de un cliente y, si se envía, su INE. El correo es también su usuario para iniciar sesión
-    public async Task<bool> UpdateClientAsync(UserClient changes)
+    // Editar los datos de contacto de un cliente y, si se envía, su INE. adminIds son los negocios que
+    // pueden verlo y solo los cambia el superadmin. El correo es también su usuario para iniciar sesión
+    public async Task<bool> UpdateClientAsync(UserClient changes, List<long> adminIds)
     {
         var client = await _context.Clients.FindAsync(changes.IdUser);
         if (client == null)
         {
             return false;
+        }
+
+        if (_context.SeesAll)
+        {
+            await SetLinksAsync(client.IdUser, adminIds);
+        }
+        else if ((await GetSharedClientIdsAsync()).Contains(client.IdUser))
+        {
+            throw new InvalidOperationException("Los datos de este cliente solo los puede cambiar el superadministrador.");
         }
 
         await CopyContactDataAsync(changes, client);
@@ -175,10 +208,25 @@ public class UserService{
         return true;
     }
 
+    // Los negocios que tienen rentas con el cliente siempre se conservan
+    private async Task SetLinksAsync(long clientId, List<long> adminIds)
+    {
+        var required = await _context.Rents.Where(r => r.IdClient == clientId).Select(r => r.Property.IdOwner).Distinct().ToListAsync();
+        var valid = await _context.Admins.Where(a => adminIds.Contains(a.IdUser)).Select(a => a.IdUser).ToListAsync();
+        var wanted = required.Union(valid).ToList();
+
+        var links = await _context.ClientLinks.Where(l => l.IdClient == clientId).ToListAsync();
+        _context.ClientLinks.RemoveRange(links.Where(l => !wanted.Contains(l.IdAdmin)));
+        foreach (var adminId in wanted)
+        {
+            await ClientLinks.AddAsync(_context, clientId, adminId);
+        }
+    }
+
     private async Task CopyContactDataAsync(User changes, User user)
     {
         var email = changes.Email.Trim();
-        if (await _context.Users.AnyAsync(u => u.Email == email && u.IdUser != user.IdUser))
+        if (await _context.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == email && u.IdUser != user.IdUser))
         {
             throw new InvalidOperationException("El correo ya está registrado.");
         }
@@ -258,7 +306,8 @@ public class UserService{
         }
     }
 
-    // Cambiar estado de cliente
+    // Cambiar si un cliente está disponible para rentar. El superadmin lo cambia para todos los
+    // negocios; un administrador, solo para el suyo
     public async Task<bool> ChangeClientStateAsync(long id, ClientState newState)
     {
         var client = await _context.Clients.FindAsync(id);
@@ -267,7 +316,15 @@ public class UserService{
             return false;
         }
 
-        client.State = newState;
+        if (_context.SeesAll)
+        {
+            client.State = newState;
+        }
+        else
+        {
+            var link = await _context.ClientLinks.FirstAsync(l => l.IdClient == id);
+            link.IsBlocked = newState != ClientState.AVAILABLE;
+        }
 
         await _context.SaveChangesAsync();
         return true;

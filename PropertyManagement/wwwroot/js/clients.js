@@ -25,14 +25,25 @@ clientModal.addEventListener('show.bs.modal', event => {
         document.getElementById(link).hidden = !url;
         document.getElementById(link).href = url;
     }
-    document.getElementById('idMissing').hidden = Boolean(data.idFront && data.idBack);
+    const readOnly = data.readOnly === 'true';
+    document.getElementById('idMissing').hidden = readOnly || Boolean(data.idFront && data.idBack);
+    document.getElementById('readOnlyNote').hidden = !readOnly;
+    clientModal.querySelector('.save-button').hidden = readOnly;
+    clientModal.querySelectorAll('.property-form-fields input').forEach(input => input.disabled = readOnly);
+
+    // Solo el superadmin: los negocios con rentas no se pueden quitar
+    clientModal.querySelectorAll('[name="Form.AdminIds"]').forEach(input => {
+        const required = data.requiredAdmins.split(' ').includes(input.value);
+        if (event.relatedTarget || required) input.checked = required || data.admins.split(' ').includes(input.value);
+        input.disabled = required;
+    });
 
     const hasHistory = data.history === 'true';
     document.getElementById('clientDebt').textContent = data.debt;
     if (!deleteForm) return; // solo el superadmin puede eliminar
 
     clientModal.querySelector('.delete-button').disabled = hasHistory;
-    clientModal.querySelector('.history-note').hidden = !hasHistory;
+    document.getElementById('deleteNote').hidden = !hasHistory;
     deleteForm.elements.id.value = data.id;
     deleteForm.dataset.name = button.textContent;
 });

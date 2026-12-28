@@ -1,17 +1,28 @@
 using Microsoft.EntityFrameworkCore;
 using PropertyManagement.Models;
+using PropertyManagement.Services;
 
 namespace PropertyManagement.Data
 {
     public class ApplicationDBContext : DbContext
     {
-        public ApplicationDBContext(DbContextOptions<ApplicationDBContext> options) : base(options)
+        private readonly AccessScope? _scope;
+
+        public ApplicationDBContext(DbContextOptions<ApplicationDBContext> options, AccessScope? scope = null) : base(options)
         {
+            _scope = scope;
         }
+
+        // Se consultan en cada petición a la base de datos, no al crear el contexto
+        public bool SeesAll => _scope == null || _scope.SeesAll;
+        public long CurrentUserId => _scope?.UserId ?? 0;
+
         public DbSet<User> Users { get; set; } = null!;
 
         public DbSet<UserAdmin> Admins { get; set; } = null!;
         public DbSet<UserClient> Clients { get; set; } = null!;
+
+        public DbSet<ClientLink> ClientLinks { get; set; } = null!;
 
         public DbSet<Property> Properties { get; set; } = null!;
         public DbSet<Rent> Rents { get; set; } = null!;
@@ -26,6 +37,36 @@ namespace PropertyManagement.Data
                 .HasIndex(u => u.Email)
                 .IsUnique()
                 .HasDatabaseName("IX_Users_email"); // MariaDB falla si se renombra un índice cambiando solo mayúsculas
+
+            // Cada administrador ve solo lo de su negocio. Estos filtros se aplican solos a todas las consultas;
+            // las pocas que necesitan verlo todo usan IgnoreQueryFilters
+            modelBuilder.Entity<User>().HasQueryFilter(u => SeesAll || u.IdUser == CurrentUserId
+                || ClientLinks.Any(l => l.IdClient == u.IdUser && l.IdAdmin == CurrentUserId));
+            modelBuilder.Entity<ClientLink>().HasQueryFilter(l => SeesAll || l.IdAdmin == CurrentUserId);
+            modelBuilder.Entity<Property>().HasQueryFilter(p => SeesAll || p.IdOwner == CurrentUserId);
+            modelBuilder.Entity<Rent>().HasQueryFilter(r => SeesAll || r.Property.IdOwner == CurrentUserId);
+            modelBuilder.Entity<Payment>().HasQueryFilter(p => SeesAll || p.Rent.Property.IdOwner == CurrentUserId);
+            modelBuilder.Entity<DepositDeduction>().HasQueryFilter(d => SeesAll || d.Rent.Property.IdOwner == CurrentUserId);
+
+            modelBuilder.Entity<ClientLink>().HasKey(l => new { l.IdClient, l.IdAdmin });
+
+            modelBuilder.Entity<ClientLink>()
+                .HasOne(l => l.Client)
+                .WithMany(c => c.Links)
+                .HasForeignKey(l => l.IdClient)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ClientLink>()
+                .HasOne(l => l.Admin)
+                .WithMany()
+                .HasForeignKey(l => l.IdAdmin)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Property>()
+                .HasOne(p => p.Owner)
+                .WithMany()
+                .HasForeignKey(p => p.IdOwner)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // No borrar en cascada: el historial de rentas y pagos se conserva
             modelBuilder.Entity<Rent>()

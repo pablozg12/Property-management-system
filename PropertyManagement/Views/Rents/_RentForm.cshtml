@@ -20,7 +20,7 @@
                             <option value="">@(Model.Properties.Count == 0 ? "No hay propiedades disponibles" : "Elige una propiedad")</option>
                             @foreach (var property in Model.Properties)
                             {
-                                <option value="@property.Id" data-amount="@property.MonthlyPayment.ToString(CultureInfo.InvariantCulture)">@property.Name</option>
+                                <option value="@property.Id" data-amount="@property.MonthlyPayment.ToString(CultureInfo.InvariantCulture)" data-owner="@property.IdOwner">@property.Name@(User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin) ? $" ({property.OwnerName})" : "")</option>
                             }
                         </select>
                         <span asp-validation-for="Form.IdProperty"></span>
@@ -55,7 +55,7 @@
                             <option value="">@(Model.Clients.Count == 0 ? "No hay clientes disponibles" : "Elige un cliente")</option>
                             @foreach (var client in Model.Clients)
                             {
-                                <option value="@client.Id">@client.Name</option>
+                                <option value="@client.Id" data-busy="@string.Join(' ', client.BusyOwners)">@client.Name</option>
                             }
                         </select>
                         <span asp-validation-for="Form.IdClient"></span>

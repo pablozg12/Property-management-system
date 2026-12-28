@@ -65,14 +65,14 @@ public static class DebtCalculator{
         return MonthsDue(rent, rent.FinishDate) * rent.Amount + DepositExcess(rent) - paid;
     }
 
-    // Recalcula entera la deuda del cliente para que nunca se descuadre
+    // Recalcula entera la deuda del cliente, con todos los negocios, para que nunca se descuadre
     public static async Task UpdateAsync(ApplicationDBContext context, long clientId)
     {
-        var rents = await context.Rents.Include(r => r.DepositDeductions).Where(r => r.IdClient == clientId).ToListAsync();
+        var rents = await context.Rents.IgnoreQueryFilters().AsNoTracking().Include(r => r.DepositDeductions).Where(r => r.IdClient == clientId).ToListAsync();
         var charged = rents.Sum(r => MonthsDue(r, DateTime.Today) * r.Amount + DepositExcess(r));
-        var paid = await context.Payments.Where(p => p.Rent.IdClient == clientId).SumAsync(p => p.Amount);
+        var paid = await context.Payments.IgnoreQueryFilters().Where(p => p.Rent.IdClient == clientId).SumAsync(p => p.Amount);
 
-        var client = await context.Clients.FirstAsync(c => c.IdUser == clientId);
+        var client = await context.Clients.IgnoreQueryFilters().FirstAsync(c => c.IdUser == clientId);
         client.Debt = charged - paid;
         await context.SaveChangesAsync();
     }

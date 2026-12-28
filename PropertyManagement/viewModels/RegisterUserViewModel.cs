@@ -79,6 +79,9 @@ public class EditClientViewModel : UserDataViewModel
 {
     public long Id { get; set; }
 
+    // Negocios que pueden ver al cliente. Solo se tiene en cuenta si lo envía el superadmin
+    public List<long> AdminIds { get; set; } = new();
+
     // Opcionales: si no se eligen, se conserva la INE que ya tiene
     [Display(Name = "INE, frente")]
     public IFormFile? IdFront { get; set; }

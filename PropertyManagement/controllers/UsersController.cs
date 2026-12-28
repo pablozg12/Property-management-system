@@ -29,16 +29,31 @@ public class UsersController : Controller
     public async Task<IActionResult> ListUsers(string? search)
     {
         search = search?.Trim();
-        return View(new ClientListViewModel { Clients = await GetRowsAsync(search), Search = search });
+        return View(await GetListAsync(search));
     }
 
-    private async Task<List<ClientRowViewModel>> GetRowsAsync(string? search = null)
+    private bool IsSuperAdmin => User.IsInRole(Roles.SuperAdmin);
+
+    private async Task<ClientListViewModel> GetListAsync(string? search = null)
+    {
+        var list = new ClientListViewModel { Clients = await GetRowsAsync(search), Search = search };
+        if (IsSuperAdmin)
+        {
+            list.Admins = (await _userService.GetAdminsAsync()).Select(a => new OwnerOption(a.IdUser, a.FullName)).ToList();
+        }
+        return list;
+    }
+
+    private async Task<List<ClientRowViewModel>> GetRowsAsync(string? search)
     {
         var clients = await _userService.GetClientsAsync();
+        var debts = await _userService.GetDebtsAsync(clients);
+        var shared = IsSuperAdmin ? [] : await _userService.GetSharedClientIdsAsync();
 
         var rows = clients.Select(c =>
         {
-            var activeRent = c.Rents.FirstOrDefault(r => r.State == RentState.ACTIVE);
+            var rented = c.Rents.Where(r => r.State == RentState.ACTIVE).Select(r => r.Property.Name).ToList();
+            var blocked = !IsSuperAdmin && c.Links.Any(l => l.IsBlocked);
             return new ClientRowViewModel
             {
                 Id = c.IdUser,
@@ -47,11 +62,15 @@ public class UsersController : Controller
                 LastNameMaternal = c.LastNameMaternal,
                 Email = c.Email,
                 PhoneNum = c.PhoneNum,
-                Debt = c.Debt,
+                Debt = debts[c.IdUser],
                 HasIdFront = c.IdFrontFile != null,
                 HasIdBack = c.IdBackFile != null,
-                RentedProperty = activeRent?.Property.Name,
-                IsAvailable = c.State == ClientState.AVAILABLE && activeRent == null,
+                IsReadOnly = shared.Contains(c.IdUser),
+                AdminIds = c.Links.Select(l => l.IdAdmin).ToList(),
+                RequiredAdminIds = c.Rents.Select(r => r.Property.IdOwner).Distinct().ToList(),
+                IsLocked = !IsSuperAdmin && c.State != ClientState.AVAILABLE,
+                RentedProperty = rented.Count == 0 ? null : string.Join(", ", rented),
+                IsAvailable = c.State == ClientState.AVAILABLE && !blocked && rented.Count == 0,
                 HasHistory = c.Rents.Count > 0
             };
         });
@@ -142,7 +161,7 @@ public class UsersController : Controller
                     Email = form.Email,
                     IdFrontFile = front,
                     IdBackFile = back
-                }));
+                }, form.AdminIds));
 
                 if (form.IdFront != null) _idDocuments.Delete(oldFront);
                 if (form.IdBack != null) _idDocuments.Delete(oldBack);
@@ -154,7 +173,10 @@ public class UsersController : Controller
             }
         }
 
-        return View(nameof(ListUsers), new ClientListViewModel { Clients = await GetRowsAsync(), Form = form, ShowForm = true });
+        var list = await GetListAsync();
+        list.Form = form;
+        list.ShowForm = true;
+        return View(nameof(ListUsers), list);
     }
 
     // POST: /Users/ChangeState/5
@@ -234,6 +256,11 @@ public class UsersController : Controller
         {
             // Si hay un error de negocio (ej. email duplicado), lo mostramos en la vista
             ModelState.AddModelError("", ex.Message);
+            if (!IsSuperAdmin)
+            {
+                // Puede ser cliente de otro negocio: no se muestran sus datos
+                ModelState.AddModelError("", "Si la persona ya tiene cuenta, pide al superadministrador que la agregue a tus clientes.");
+            }
             return View(model);
         }
     }

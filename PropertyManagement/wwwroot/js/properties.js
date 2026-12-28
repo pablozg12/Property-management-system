@@ -72,6 +72,7 @@ modal.addEventListener('show.bs.modal', event => {
     field('Name').value = data.name ?? '';
     field('Type').value = data.type ?? '';
     field('MonthlyPayment').value = data.payment ?? '';
+    if (field('IdOwner')) field('IdOwner').value = data.owner ?? field('IdOwner').dataset.default; // solo el superadmin
     field('Description').value = data.description ?? '';
     field('Photos').value = '';
     loadPhotos(data);

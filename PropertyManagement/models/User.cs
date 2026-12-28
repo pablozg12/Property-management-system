@@ -9,6 +9,8 @@ namespace PropertyManagement.Models;
         [Required, MaxLength(100)]
         public string Name { get; set; } = string.Empty;
 
+        public string FullName => $"{Name} {LastNamePaternal} {LastNameMaternal}".Trim();
+
         [Required, MaxLength(100)]
         public string LastNamePaternal { get; set; } = string.Empty;
 

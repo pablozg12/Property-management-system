@@ -12,18 +12,20 @@ public class PropertiesController : Controller
     private const int MaxPhotos = 6;
 
     private readonly PropertyService _propertyService;
+    private readonly UserService _userService;
     private readonly PhotoStorage _photos;
 
-    public PropertiesController(PropertyService propertyService, PhotoStorage photos)
+    public PropertiesController(PropertyService propertyService, UserService userService, PhotoStorage photos)
     {
         _propertyService = propertyService;
+        _userService = userService;
         _photos = photos;
     }
 
     // GET: /Properties
     public async Task<IActionResult> Index()
     {
-        return View(new PropertyListViewModel { Cards = await GetCardsAsync() });
+        return View(await GetListAsync());
     }
 
     // POST: /Properties/Save. Agrega la propiedad o, si llega con Id, la edita
@@ -66,6 +68,7 @@ public class PropertiesController : Controller
             var property = new Property
             {
                 IdProperty = form.Id ?? 0,
+                IdOwner = form.IdOwner ?? 0,
                 Name = form.Name,
                 Type = form.Type!.Value,
                 MonthlyPayment = form.MonthlyPayment!.Value,
@@ -130,7 +133,20 @@ public class PropertiesController : Controller
 
     private async Task<IActionResult> ShowFormAsync(PropertyFormViewModel form)
     {
-        return View(nameof(Index), new PropertyListViewModel { Cards = await GetCardsAsync(), Form = form, ShowForm = true });
+        var list = await GetListAsync();
+        list.Form = form;
+        list.ShowForm = true;
+        return View(nameof(Index), list);
+    }
+
+    private async Task<PropertyListViewModel> GetListAsync()
+    {
+        var list = new PropertyListViewModel { Cards = await GetCardsAsync() };
+        if (User.IsInRole(Roles.SuperAdmin))
+        {
+            list.Owners = (await _userService.GetAdminsAsync()).Select(a => new OwnerOption(a.IdUser, a.FullName)).ToList();
+        }
+        return list;
     }
 
     private async Task<List<PropertyCardViewModel>> GetCardsAsync()
@@ -142,6 +158,8 @@ public class PropertiesController : Controller
         return properties.OrderBy(p => p.Name).Select(p => new PropertyCardViewModel
         {
             Id = p.IdProperty,
+            IdOwner = p.IdOwner,
+            OwnerName = p.Owner.FullName,
             Name = p.Name,
             Type = p.Type,
             MonthlyPayment = p.MonthlyPayment,

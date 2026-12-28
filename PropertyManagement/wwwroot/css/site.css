@@ -645,3 +645,19 @@ a.side-menu-item:focus-visible,
   height: 1.1rem;
   margin-top: 0.15rem;
 }
+
+/* Dueños: solo los ve el superadmin */
+.property-owner {
+  margin-bottom: 0.5rem;
+  color: #5c4a42;
+  font-size: 0.875rem;
+}
+
+.client-admins {
+  margin-top: 1rem;
+}
+
+.client-admins legend {
+  margin-bottom: 0.25rem;
+  font-size: 1rem;
+}

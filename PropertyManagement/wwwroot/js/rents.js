@@ -54,6 +54,17 @@ function updateFinish() {
     showCutoff();
 }
 
+// Un cliente solo puede tener una renta activa con cada dueño
+function filterClients(owner) {
+    for (const option of field('IdClient').options) {
+        const busy = !option.classList.contains('current-client') && (option.dataset.busy ?? '').split(' ').includes(owner);
+        option.hidden = option.disabled = busy;
+        if (busy && option.selected) field('IdClient').value = '';
+    }
+}
+
+const ownerOfProperty = () => field('IdProperty').selectedOptions[0]?.dataset.owner;
+
 rentModal.addEventListener('show.bs.modal', event => {
     // Sin botón: se reabrió por un error y se conserva lo escrito
     const id = event.relatedTarget ? event.relatedTarget.dataset.id : field('Id').value;
@@ -80,6 +91,8 @@ rentModal.addEventListener('show.bs.modal', event => {
     } else if (data && !field('IdClient').value) {
         field('IdClient').value = data.client;
     }
+
+    filterClients(data?.owner ?? ownerOfProperty());
 
     // Los campos deshabilitados no se envían: el servidor conserva su valor
     const locked = data?.locked === 'true';
@@ -110,7 +123,10 @@ rentModal.addEventListener('show.bs.modal', event => {
 field('StartDate').addEventListener('change', updateFinish);
 field('MinimumMonths').addEventListener('change', updateFinish);
 field('FinishDate').addEventListener('change', showCutoff);
-field('IdProperty').addEventListener('change', () => showNote());
+field('IdProperty').addEventListener('change', () => {
+    filterClients(ownerOfProperty());
+    showNote();
+});
 
 // Con el periodo mínimo cumplido no se pregunta: lleva al formulario para liquidar el depósito
 cancelForm.addEventListener('submit', event => {

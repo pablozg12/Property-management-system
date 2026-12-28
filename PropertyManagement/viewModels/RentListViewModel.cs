@@ -21,6 +21,8 @@ public class RentRowViewModel
 {
     public long Id { get; set; }
     public string PropertyName { get; set; } = string.Empty;
+    public long IdOwner { get; set; }
+    public string OwnerName { get; set; } = string.Empty;
     public long IdClient { get; set; }
     public string ClientName { get; set; } = string.Empty;
     public DateTime StartDate { get; set; }
@@ -38,8 +40,9 @@ public class RentRowViewModel
     public bool LosesDeposit { get; set; }
 }
 
-public record UnsettledRentViewModel(long Id, string PropertyName, string ClientName);
+public record UnsettledRentViewModel(long Id, string PropertyName, string OwnerName, string ClientName);
 
-public record RentPropertyOption(long Id, string Name, decimal MonthlyPayment);
+public record RentPropertyOption(long Id, string Name, decimal MonthlyPayment, long IdOwner, string OwnerName);
 
-public record RentClientOption(long Id, string Name);
+// BusyOwners: dueños con los que ya tiene una renta activa
+public record RentClientOption(long Id, string Name, List<long> BusyOwners);

@@ -26,6 +26,8 @@ if (!string.IsNullOrWhiteSpace(dbPort) && !uint.TryParse(dbPort, out port))
 
 var connectionString = $"Server={dbServer};Port={port};Database={dbName};Uid={dbUser};Pwd={dbPass};";
 
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<AccessScope>();
 builder.Services.AddDbContext<ApplicationDBContext>(options => options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
 // Servicios de la aplicación

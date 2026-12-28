@@ -52,14 +52,29 @@
                     </div>
                 </div>
 
+                @if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin))
+                {
+                    <fieldset class="client-admins">
+                        <legend>Administradores que lo pueden ver</legend>
+                        @foreach (var admin in Model.Admins)
+                        {
+                            <label class="check-row">
+                                <input type="checkbox" name="Form.AdminIds" value="@admin.Id" checked="@Model.Form.AdminIds.Contains(admin.Id)" />
+                                <span>@admin.Name</span>
+                            </label>
+                        }
+                    </fieldset>
+                }
+
+                <p id="readOnlyNote" class="history-note" hidden>También es cliente de otro negocio: sus datos solo los cambia el superadministrador.</p>
                 <p id="idMissing" class="id-missing" hidden>Falta la INE. Sube las dos fotos y guarda.</p>
-                <p class="history-note" hidden>Tiene rentas registradas: no se puede eliminar.</p>
+                <p id="deleteNote" class="history-note" hidden>Tiene rentas registradas: no se puede eliminar.</p>
                 <div class="property-form-buttons">
                     @if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin))
                     {
                         <button type="submit" form="deleteClientForm" class="delete-button">Eliminar cliente</button>
                     }
-                    <button type="submit">Guardar</button>
+                    <button type="submit" class="save-button">Guardar</button>
                 </div>
             </form>
         </div>

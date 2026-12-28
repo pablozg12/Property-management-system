@@ -33,13 +33,26 @@ public sealed class TestDatabase : IDisposable
         return client.IdUser;
     }
 
-    public long AddProperty(string name = "Casa")
+    // Sin dueño indicado, es del primer administrador
+    public long AddProperty(string name = "Casa", long? owner = null)
     {
         using var context = CreateContext();
-        var property = new Property { Name = name, Description = "Centro", MonthlyPayment = 500 };
+        var property = new Property { Name = name, Description = "Centro", MonthlyPayment = 500, IdOwner = owner ?? FirstAdmin(context) };
         context.Properties.Add(property);
         context.SaveChanges();
         return property.IdProperty;
+    }
+
+    private static long FirstAdmin(ApplicationDBContext context)
+    {
+        var admin = context.Admins.OrderBy(a => a.IdUser).FirstOrDefault();
+        if (admin == null)
+        {
+            admin = new UserAdmin { Name = "Dueño", LastNamePaternal = "Uno", Email = "dueno@x.y", Password = "x" };
+            context.Admins.Add(admin);
+            context.SaveChanges();
+        }
+        return admin.IdUser;
     }
 
     // Simula que el tiempo pasó: las rentas no se pueden registrar con una fecha pasada
