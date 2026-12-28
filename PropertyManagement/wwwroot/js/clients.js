@@ -19,6 +19,14 @@ clientModal.addEventListener('show.bs.modal', event => {
         clientModal.querySelectorAll('.field-validation-error, .validation-summary-errors').forEach(e => e.textContent = '');
     }
 
+    // INE: enlaces para verla; si se elige otra foto, reemplaza a la actual
+    clientModal.querySelectorAll('.id-file').forEach(input => input.value = '');
+    for (const [link, url] of [['idFrontLink', data.idFront], ['idBackLink', data.idBack]]) {
+        document.getElementById(link).hidden = !url;
+        document.getElementById(link).href = url;
+    }
+    document.getElementById('idMissing').hidden = Boolean(data.idFront && data.idBack);
+
     const hasHistory = data.history === 'true';
     document.getElementById('clientDebt').textContent = data.debt;
     clientModal.querySelector('.delete-button').disabled = hasHistory;

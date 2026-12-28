@@ -21,7 +21,9 @@ public sealed class UserServiceTests : IDisposable
         Assert.Null(await service.AuthenticateAsync("a@x.y", "otra"));
         Assert.Null(await service.AuthenticateAsync("nadie@x.y", "clave-segura"));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.RegisterClientAsync(new UserClient { Name = "A", LastNamePaternal = "B", Email = "a@x.y", Password = "clave-segura" }));
+            service.RegisterClientAsync(new UserClient { Name = "A", LastNamePaternal = "B", Email = "a@x.y", Password = "clave-segura", IdFrontFile = "f", IdBackFile = "b" }));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.RegisterClientAsync(new UserClient { Name = "A", LastNamePaternal = "B", Email = "nuevo@x.y", Password = "clave-segura", IdFrontFile = "f" }));
     }
 
     [Fact]

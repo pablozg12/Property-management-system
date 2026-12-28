@@ -22,6 +22,8 @@ public class ClientRowViewModel
     public string Email { get; set; } = string.Empty;
     public string? PhoneNum { get; set; }
     public decimal Debt { get; set; }
+    public bool HasIdFront { get; set; }
+    public bool HasIdBack { get; set; }
 
     // Propiedad de la renta activa; null si no tiene
     public string? RentedProperty { get; set; }

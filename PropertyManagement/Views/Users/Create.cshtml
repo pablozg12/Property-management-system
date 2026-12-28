@@ -1,4 +1,4 @@
-@model PropertyManagement.ViewModels.RegisterUserViewModel
+@model PropertyManagement.ViewModels.RegisterClientViewModel
 
 @{
     ViewData["Title"] = "Registrar Nuevo Cliente";
@@ -14,7 +14,7 @@
                 <div class="card-body">
                     
                     <!-- Formulario conectado a la acción Create por POST -->
-                    <form asp-action="Create" method="post">
+                    <form asp-action="Create" method="post" enctype="multipart/form-data">
                         
                         <!-- Resumen de validaciones o errores del servicio -->
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
@@ -56,6 +56,26 @@
                                 <span asp-validation-for="Password" class="text-danger"></span>
                             </div>
                         </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="IdFront" class="form-label"></label>
+                                <input asp-for="IdFront" accept="image/jpeg,image/png,image/webp" class="form-control" />
+                                <span asp-validation-for="IdFront" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="IdBack" class="form-label"></label>
+                                <input asp-for="IdBack" accept="image/jpeg,image/png,image/webp" class="form-control" />
+                                <span asp-validation-for="IdBack" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <p class="form-text">
+                            Fotos JPG, PNG o WebP de hasta 10 MB. Se guardan cifradas y solo las pueden ver los administradores.
+                            @if (!ViewData.ModelState.IsValid)
+                            {
+                                <strong>Vuelve a elegir las dos fotos antes de guardar.</strong>
+                            }
+                        </p>
 
                         <div class="d-flex justify-content-between mt-4">
                             <a asp-action="ListUsers" class="btn btn-secondary">Cancelar</a>

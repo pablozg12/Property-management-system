@@ -41,8 +41,27 @@ public class RegisterUserViewModel : UserDataViewModel
     public string Password { get; set; } = string.Empty;
 }
 
+// Alta de un cliente: además pide la INE
+public class RegisterClientViewModel : RegisterUserViewModel
+{
+    [Display(Name = "INE, frente")]
+    [Required(ErrorMessage = "Sube la foto del frente de la INE.")]
+    public IFormFile? IdFront { get; set; }
+
+    [Display(Name = "INE, reverso")]
+    [Required(ErrorMessage = "Sube la foto del reverso de la INE.")]
+    public IFormFile? IdBack { get; set; }
+}
+
 // Edición de un cliente. La contraseña no se cambia aquí
 public class EditClientViewModel : UserDataViewModel
 {
     public long Id { get; set; }
+
+    // Opcionales: si no se eligen, se conserva la INE que ya tiene
+    [Display(Name = "INE, frente")]
+    public IFormFile? IdFront { get; set; }
+
+    [Display(Name = "INE, reverso")]
+    public IFormFile? IdBack { get; set; }
 }

@@ -610,3 +610,23 @@ a.side-menu-item:focus-visible,
   max-width: 640px;
   margin: 0 auto 2rem;
 }
+
+/* INE en la ventana del cliente */
+.id-file {
+  display: block;
+  width: 100%;
+  font-size: 0.8rem;
+}
+
+.property-form-fields a {
+  color: var(--color-principal);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.id-missing {
+  margin: 1rem 0 0;
+  color: #a11222;
+  font-size: 0.875rem;
+  text-align: center;
+}

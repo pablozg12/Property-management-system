@@ -231,6 +231,14 @@ namespace PropertyManagement.Migrations
                     b.Property<decimal>("Debt")
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<string>("IdBackFile")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("IdFrontFile")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
                     b.Property<string>("PhotoPath")
                         .HasColumnType("longtext");
 

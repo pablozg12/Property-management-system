@@ -433,3 +433,6 @@ FodyWeavers.xsd
 
 # Fotos subidas desde la aplicación
 PropertyManagement/uploads/
+
+# INE de los clientes: nunca debe subirse al repositorio
+PropertyManagement/id-documents/
