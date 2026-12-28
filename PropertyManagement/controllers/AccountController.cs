@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PropertyManagement.Models;
@@ -47,7 +46,12 @@ public class AccountController : Controller
             LastNameMaternal = user.LastNameMaternal,
             Email = user.Email,
             PhoneNum = user.PhoneNum,
-            Role = user is UserAdmin ? "Administrador" : "Cliente"
+            Role = user switch
+            {
+                UserAdmin { IsSuperAdmin: true } => "Superadministrador",
+                UserAdmin => "Administrador",
+                _ => "Cliente"
+            }
         });
     }
 
@@ -70,14 +74,14 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var claims = new List<Claim>
+        if (user is UserAdmin { IsActive: false })
         {
-            new(ClaimTypes.NameIdentifier, user.IdUser.ToString()),
-            new(ClaimTypes.Name, user.Name),
-            new(ClaimTypes.Role, user is UserAdmin ? Roles.Admin : Roles.Client)
-        };
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        await HttpContext.SignInAsync(new ClaimsPrincipal(identity));
+            // Solo lo ve quien escribió bien la contraseña
+            ModelState.AddModelError("", "Tu cuenta está desactivada. Habla con un superadministrador.");
+            return View(model);
+        }
+
+        await HttpContext.SignInAsync(UserSession.CreatePrincipal(user));
 
         // Solo se permiten direcciones internas
         return Url.IsLocalUrl(model.ReturnUrl) ? LocalRedirect(model.ReturnUrl) : LocalRedirect("~/");

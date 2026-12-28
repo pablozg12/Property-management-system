@@ -41,6 +41,27 @@ public class RegisterUserViewModel : UserDataViewModel
     public string Password { get; set; } = string.Empty;
 }
 
+// Alta de un administrador
+public class RegisterAdminViewModel : RegisterUserViewModel
+{
+    [Display(Name = "Superadministrador")]
+    public bool IsSuperAdmin { get; set; }
+}
+
+// Edición de un administrador
+public class EditAdminViewModel : UserDataViewModel
+{
+    public long Id { get; set; }
+
+    [Display(Name = "Superadministrador")]
+    public bool IsSuperAdmin { get; set; }
+
+    [Display(Name = "Contraseña nueva")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "Debe tener entre {2} y {1} caracteres.")]
+    [DataType(DataType.Password)]
+    public string? NewPassword { get; set; }
+}
+
 // Alta de un cliente: además pide la INE
 public class RegisterClientViewModel : RegisterUserViewModel
 {

@@ -29,13 +29,15 @@ clientModal.addEventListener('show.bs.modal', event => {
 
     const hasHistory = data.history === 'true';
     document.getElementById('clientDebt').textContent = data.debt;
+    if (!deleteForm) return; // solo el superadmin puede eliminar
+
     clientModal.querySelector('.delete-button').disabled = hasHistory;
     clientModal.querySelector('.history-note').hidden = !hasHistory;
     deleteForm.elements.id.value = data.id;
     deleteForm.dataset.name = button.textContent;
 });
 
-deleteForm.addEventListener('submit', event => {
+deleteForm?.addEventListener('submit', event => {
     if (!confirm(`¿Eliminar a ${deleteForm.dataset.name}? Esta acción no se puede deshacer.`)) {
         event.preventDefault();
     }

@@ -46,7 +46,10 @@
 
                 <p class="history-note" hidden>Tiene rentas registradas: no se puede eliminar.</p>
                 <div class="property-form-buttons">
-                    <button type="submit" form="deletePropertyForm" class="delete-button" hidden>Eliminar</button>
+                    @if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin))
+                    {
+                        <button type="submit" form="deletePropertyForm" class="delete-button" hidden>Eliminar</button>
+                    }
                     <button type="button" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit">Guardar</button>
                 </div>
@@ -55,6 +58,9 @@
     </div>
 </div>
 
-<form asp-action="Delete" method="post" id="deletePropertyForm">
-    <input type="hidden" name="id" />
-</form>
+@if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin))
+{
+    <form asp-action="Delete" method="post" id="deletePropertyForm">
+        <input type="hidden" name="id" />
+    </form>
+}

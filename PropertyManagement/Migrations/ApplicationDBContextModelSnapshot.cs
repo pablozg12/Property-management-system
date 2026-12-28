@@ -221,6 +221,12 @@ namespace PropertyManagement.Migrations
                 {
                     b.HasBaseType("PropertyManagement.Models.User");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsSuperAdmin")
+                        .HasColumnType("tinyint(1)");
+
                     b.HasDiscriminator().HasValue("UserAdmin");
                 });
 

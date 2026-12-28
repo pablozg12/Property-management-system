@@ -57,7 +57,10 @@
                     <a class="side-menu-item @(section == "Rents" ? "active" : "")" asp-controller="Rents" asp-action="Index">Administrar rentas</a>
                     <a class="side-menu-item @(section == "Properties" ? "active" : "")" asp-controller="Properties" asp-action="Index">Administrar propiedades</a>
                     <a class="side-menu-item @(section == "Users" ? "active" : "")" asp-controller="Users" asp-action="ListUsers">Administrar clientes</a>
-                    <a class="side-menu-item @(section == "Admins" ? "active" : "")" asp-controller="Admins" asp-action="Index">Administradores</a>
+                    @if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin))
+                    {
+                        <a class="side-menu-item @(section == "Admins" ? "active" : "")" asp-controller="Admins" asp-action="Index">Administradores</a>
+                    }
                     <span class="side-menu-item disabled">Reportes</span>
                 </nav>
             </div>

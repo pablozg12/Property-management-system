@@ -1,4 +1,4 @@
-@model PropertyManagement.ViewModels.RegisterUserViewModel
+@model PropertyManagement.ViewModels.RegisterAdminViewModel
 
 @{
     ViewData["Title"] = "Registrar Nuevo Administrador";
@@ -52,6 +52,12 @@
                                 <input asp-for="Password" type="password" class="form-control" />
                                 <span asp-validation-for="Password" class="text-danger"></span>
                             </div>
+                        </div>
+
+                        <div class="form-check">
+                            <input asp-for="IsSuperAdmin" class="form-check-input" />
+                            <label asp-for="IsSuperAdmin" class="form-check-label"></label>
+                            <div class="form-text">Puede administrar a los demás administradores y eliminar clientes y propiedades.</div>
                         </div>
 
                         <div class="d-flex justify-content-between mt-4">

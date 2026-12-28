@@ -49,11 +49,19 @@ flowchart TD
 
 ### Access and profile
 
-Login, logout and access to the user's own profile, with two account types: administrator and client. Passwords are stored hashed, and sessions last 8 hours.
+Login, logout and access to the user's own profile, with three account types: superadministrator, administrator and client. Passwords are stored hashed, and sessions last 8 hours. A session ends on the next request if the account is deactivated or its role or password changes.
+
+| Action | Superadministrator | Administrator | Client |
+|---|---|---|---|
+| Manage administrators | Yes | No | No |
+| Register and edit clients, and view their INE | Yes | Yes | No |
+| Add and edit properties | Yes | Yes | No |
+| Register, edit and cancel rents, and settle deposits | Yes | Yes | No |
+| Delete clients and properties without rents | Yes | No | No |
 
 ### Users
 
-Creation and listing of clients and administrators. Only administrators have access, and email addresses must be unique.
+Creation, listing and editing of clients and administrators. Administrators can be deactivated but not deleted, and there is always at least one active superadministrator. Email addresses must be unique.
 
 Registering a client requires photos of both sides of their INE (official ID). They are encrypted and stored in `PropertyManagement/id-documents`, outside the public folders and the repository. Only administrators can open them, and each access is logged. The encryption keys are managed by ASP.NET and stored outside the project (on Windows, in `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`): without them, the photos cannot be recovered.
 
@@ -78,7 +86,7 @@ A client's debt is the sum of the monthly charges, plus any costs not covered by
 | Module | Business rules | Screens |
 |---|---|---|
 | Access and profile | Done | Done |
-| Users | Done | Create and list; clients can also be searched, edited and deleted |
+| Users | Done | Done |
 | Properties | Done | Done |
 | Rents | Done | Done |
 | Deposits | Done | Done |
@@ -113,7 +121,7 @@ ADMIN_EMAIL=
 ADMIN_PASSWORD=
 ```
 
-`ADMIN_EMAIL` and `ADMIN_PASSWORD` create the first administrator on startup, if there is none yet. The password must have at least 8 characters. Remove `ADMIN_PASSWORD` from the file after the first run.
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` create the first administrator, a superadministrator, on startup if there is none yet. The password must have at least 8 characters. Remove `ADMIN_PASSWORD` from the file after the first run.
 
 ### 3. Create the database
 

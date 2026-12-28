@@ -44,6 +44,8 @@ function loadPhotos(data) {
 
 // El botón de eliminar solo aparece al editar, y se bloquea si hay rentas
 function setUpDelete(data) {
+    if (!deleteForm) return; // solo el superadmin puede eliminar
+
     const hasHistory = data?.history === 'true';
     const deleteButton = modal.querySelector('.delete-button');
     deleteButton.hidden = !data?.id;
@@ -79,7 +81,7 @@ modal.addEventListener('show.bs.modal', event => {
 
 field('Photos').addEventListener('change', showPhotos);
 
-deleteForm.addEventListener('submit', event => {
+deleteForm?.addEventListener('submit', event => {
     if (!confirm(`¿Eliminar ${deleteForm.dataset.name}? También se borrarán sus fotos. Esta acción no se puede deshacer.`)) {
         event.preventDefault();
     }
