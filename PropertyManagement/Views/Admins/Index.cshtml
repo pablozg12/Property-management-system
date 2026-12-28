@@ -1,32 +1,65 @@
-@model IEnumerable<PropertyManagement.Models.UserAdmin>
+@model PropertyManagement.ViewModels.AdminListViewModel
 
 @{
-    ViewData["Title"] = "Lista de Administradores";
+    ViewData["Title"] = "Administradores";
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Administradores</h2>
-        <a asp-action="Create" class="btn btn-danger btn-sm">+ Nuevo Administrador</a>
-    </div>
+<div class="properties-header">
+    <h1>Administradores</h1>
+    <a asp-action="Create" class="icon-button" title="Agregar administrador" aria-label="Agregar administrador">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 7v10M7 12h10" />
+        </svg>
+    </a>
+</div>
 
-    <table class="table table-striped table-hover shadow-sm">
-        <thead class="table-dark">
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="table-responsive">
+    <table class="clients-table">
+        <thead>
             <tr>
-                <th>Nombre Completo</th>
-                <th>Correo Electrónico</th>
-                <th>Teléfono</th>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Tipo</th>
+                <th>Acceso</th>
             </tr>
         </thead>
         <tbody>
-            @foreach (var admin in Model)
+            @foreach (var admin in Model.Admins)
             {
+                var name = $"{admin.Name} {admin.LastNamePaternal} {admin.LastNameMaternal}".Trim();
+                var isMe = admin.IdUser == Model.CurrentUserId;
                 <tr>
-                    <td>@admin.Name @admin.LastNamePaternal @admin.LastNameMaternal</td>
+                    <td>
+                        <button type="button" class="client-name" data-bs-toggle="modal" data-bs-target="#adminModal"
+                                data-id="@admin.IdUser" data-name="@admin.Name" data-paternal="@admin.LastNamePaternal"
+                                data-maternal="@admin.LastNameMaternal" data-email="@admin.Email" data-phone="@admin.PhoneNum"
+                                data-super="@(admin.IsSuperAdmin ? "true" : "false")" data-me="@(isMe ? "true" : "false")">@name</button>
+                    </td>
                     <td>@admin.Email</td>
-                    <td>@admin.PhoneNum</td>
+                    <td>@(admin.IsSuperAdmin ? "Superadmin" : "Admin")</td>
+                    <td>
+                        <form asp-action="ChangeAccess" asp-route-id="@admin.IdUser" method="post">
+                            <button type="submit" name="active" value="@(admin.IsActive ? "false" : "true")"
+                                    class="switch" role="switch" aria-checked="@(admin.IsActive ? "true" : "false")"
+                                    aria-label="Acceso de @name"
+                                    title="@(isMe ? "No puedes quitarte tu propio acceso" : admin.IsActive ? "Con acceso" : "Sin acceso")"
+                                    disabled="@isMe"></button>
+                        </form>
+                    </td>
                 </tr>
             }
         </tbody>
     </table>
 </div>
+
+<partial name="_AdminForm" />
+
+@section Scripts {
+    <script src="~/js/admins.js" asp-append-version="true"></script>
+}

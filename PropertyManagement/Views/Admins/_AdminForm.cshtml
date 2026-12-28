@@ -1,0 +1,57 @@
+@model PropertyManagement.ViewModels.AdminListViewModel
+
+<div class="modal fade" id="adminModal" tabindex="-1" aria-labelledby="adminModalTitle" aria-hidden="true" data-show="@(Model.ShowForm ? "true" : "false")">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content property-form">
+            <h2 id="adminModalTitle" class="property-form-title">Administrador</h2>
+            <button type="button" class="btn-close btn-close-white client-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+
+            <form asp-action="Edit" method="post" class="property-form-body">
+                <div asp-validation-summary="ModelOnly" class="property-form-errors"></div>
+                <input type="hidden" asp-for="Form.Id" />
+
+                <div class="property-form-fields">
+                    <div class="full-row">
+                        <label asp-for="Form.Name"></label>
+                        <input asp-for="Form.Name" maxlength="100" required />
+                        <span asp-validation-for="Form.Name"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Form.LastNamePaternal"></label>
+                        <input asp-for="Form.LastNamePaternal" maxlength="100" required />
+                        <span asp-validation-for="Form.LastNamePaternal"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Form.LastNameMaternal"></label>
+                        <input asp-for="Form.LastNameMaternal" maxlength="100" />
+                        <span asp-validation-for="Form.LastNameMaternal"></span>
+                    </div>
+                    <div class="full-row">
+                        <label asp-for="Form.Email"></label>
+                        <input asp-for="Form.Email" type="email" maxlength="150" required />
+                        <span asp-validation-for="Form.Email"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Form.PhoneNum"></label>
+                        <input asp-for="Form.PhoneNum" type="tel" maxlength="20" />
+                        <span asp-validation-for="Form.PhoneNum"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Form.NewPassword"></label>
+                        <input asp-for="Form.NewPassword" minlength="8" maxlength="128" placeholder="Opcional" autocomplete="new-password" />
+                        <span asp-validation-for="Form.NewPassword"></span>
+                    </div>
+                    <label class="full-row check-row">
+                        <input asp-for="Form.IsSuperAdmin" type="checkbox" />
+                        <span>Superadministrador: puede administrar a los demás administradores y eliminar clientes y propiedades</span>
+                    </label>
+                </div>
+
+                <p id="ownAccount" class="history-note" hidden>Es tu cuenta: no puedes cambiar su tipo. Si cambias la contraseña, tendrás que iniciar sesión otra vez.</p>
+                <div class="property-form-buttons">
+                    <button type="submit">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

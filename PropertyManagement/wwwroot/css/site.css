@@ -630,3 +630,18 @@ a.side-menu-item:focus-visible,
   font-size: 0.875rem;
   text-align: center;
 }
+
+/* Casilla en la ventana del administrador */
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.property-form .check-row input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+}

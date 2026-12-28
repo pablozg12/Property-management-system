@@ -171,8 +171,9 @@ public class UsersController : Controller
         return RedirectToAction(nameof(ListUsers), new { search });
     }
 
-    // POST: /Users/Delete
+    // POST: /Users/Delete. Solo el superadmin, porque no se puede deshacer
     [HttpPost]
+    [Authorize(Roles = Roles.SuperAdmin)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(long id)
     {

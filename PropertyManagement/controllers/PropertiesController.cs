@@ -108,8 +108,9 @@ public class PropertiesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // POST: /Properties/Delete
+    // POST: /Properties/Delete. Solo el superadmin, porque no se puede deshacer
     [HttpPost]
+    [Authorize(Roles = Roles.SuperAdmin)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(long id)
     {

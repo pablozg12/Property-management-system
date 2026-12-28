@@ -40,8 +40,9 @@ public static class AccountInitializer{
             Name = "Administrador",
             LastNamePaternal = "Principal",
             Email = email,
-            Password = password
+            Password = password,
+            IsSuperAdmin = true
         });
-        logger.LogInformation("Se creó el primer administrador.");
+        logger.LogInformation("Se creó el primer administrador, con permisos de superadmin.");
     }
 }

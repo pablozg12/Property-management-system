@@ -1,5 +1,6 @@
 namespace PropertyManagement.Services;
 
+using System.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PropertyManagement.Data;
@@ -24,6 +25,12 @@ public class UserService{
     public async Task<List<UserClient>> GetClientsAsync()
     {
         return await _context.Clients.Include(c => c.Rents).ThenInclude(r => r.Property).ToListAsync();
+    }
+
+    // Obtener los administradores por nombre. Sin seguimiento: un error al editar no altera lo que se muestra
+    public async Task<List<UserAdmin>> GetAdminsAsync()
+    {
+        return await _context.Admins.AsNoTracking().OrderBy(a => a.Name).ThenBy(a => a.LastNamePaternal).ToListAsync();
     }
 
     // Buscar un usuario por ID
@@ -160,22 +167,95 @@ public class UserService{
             return false;
         }
 
-        var email = changes.Email.Trim();
-        if (await _context.Users.AnyAsync(u => u.Email == email && u.IdUser != client.IdUser))
-        {
-            throw new InvalidOperationException("El correo ya está registrado.");
-        }
-
-        client.Name = changes.Name;
-        client.LastNamePaternal = changes.LastNamePaternal;
-        client.LastNameMaternal = changes.LastNameMaternal;
-        client.PhoneNum = changes.PhoneNum;
-        client.Email = email;
+        await CopyContactDataAsync(changes, client);
         client.IdFrontFile = changes.IdFrontFile ?? client.IdFrontFile;
         client.IdBackFile = changes.IdBackFile ?? client.IdBackFile;
 
         await _context.SaveChangesAsync();
         return true;
+    }
+
+    private async Task CopyContactDataAsync(User changes, User user)
+    {
+        var email = changes.Email.Trim();
+        if (await _context.Users.AnyAsync(u => u.Email == email && u.IdUser != user.IdUser))
+        {
+            throw new InvalidOperationException("El correo ya está registrado.");
+        }
+
+        user.Name = changes.Name;
+        user.LastNamePaternal = changes.LastNamePaternal;
+        user.LastNameMaternal = changes.LastNameMaternal;
+        user.PhoneNum = changes.PhoneNum;
+        user.Email = email;
+    }
+
+    // Editar un administrador. La contraseña solo cambia si se escribe una nueva, y nadie puede
+    // cambiar su propio tipo de cuenta (currentUserId es quien hace el cambio)
+    public async Task<bool> UpdateAdminAsync(UserAdmin changes, string? newPassword, long currentUserId)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        var admin = await _context.Admins.FindAsync(changes.IdUser);
+        if (admin == null)
+        {
+            return false;
+        }
+
+        await CopyContactDataAsync(changes, admin);
+
+        if (admin.IdUser != currentUserId && admin.IsSuperAdmin != changes.IsSuperAdmin)
+        {
+            if (!changes.IsSuperAdmin)
+            {
+                await EnsureAnotherSuperAdminAsync(admin.IdUser);
+            }
+            admin.IsSuperAdmin = changes.IsSuperAdmin;
+        }
+
+        if (!string.IsNullOrEmpty(newPassword))
+        {
+            admin.Password = _hasher.HashPassword(admin, newPassword);
+        }
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return true;
+    }
+
+    // Dar o quitar el acceso a un administrador. Su sesión abierta se cierra en la siguiente petición
+    public async Task<bool> SetAdminActiveAsync(long id, bool active, long currentUserId)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        var admin = await _context.Admins.FindAsync(id);
+        if (admin == null)
+        {
+            return false;
+        }
+
+        if (!active)
+        {
+            if (id == currentUserId)
+            {
+                throw new InvalidOperationException("No puedes quitarte tu propio acceso.");
+            }
+            await EnsureAnotherSuperAdminAsync(id);
+        }
+
+        admin.IsActive = active;
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return true;
+    }
+
+    // Siempre debe quedar alguien que pueda administrar el sistema
+    private async Task EnsureAnotherSuperAdminAsync(long id)
+    {
+        if (!await _context.Admins.AnyAsync(a => a.IdUser != id && a.IsSuperAdmin && a.IsActive))
+        {
+            throw new InvalidOperationException("Debe quedar al menos un superadministrador con acceso.");
+        }
     }
 
     // Cambiar estado de cliente

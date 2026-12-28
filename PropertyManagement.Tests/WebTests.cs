@@ -40,7 +40,7 @@ public sealed class WebTests : IAsyncLifetime
     {
         using var context = _db.CreateContext();
         var service = new UserService(context);
-        await service.RegisterAdminAsync(new UserAdmin { Name = "Admin", LastNamePaternal = "A", Email = "admin@x.y", Password = Password });
+        await service.RegisterAdminAsync(new UserAdmin { Name = "Admin", LastNamePaternal = "A", Email = "admin@x.y", Password = Password, IsSuperAdmin = true });
         await service.RegisterClientAsync(new UserClient { Name = "Ana", LastNamePaternal = "Paz", Email = "ana@x.y", Password = Password, IdFrontFile = "f.bin", IdBackFile = "b.bin" });
     }
 
@@ -184,6 +184,104 @@ public sealed class WebTests : IAsyncLifetime
         Assert.Contains("El correo ya está registrado.", await TextOf(repeated));
         using var context = _db.CreateContext();
         Assert.Equal(2, context.Admins.Count());
+    }
+
+    // Registra un administrador sin permisos de superadmin
+    private async Task<long> AddAdminAsync(string email = "gestor@x.y")
+    {
+        using var context = _db.CreateContext();
+        return (await new UserService(context).RegisterAdminAsync(
+            new UserAdmin { Name = "Eva", LastNamePaternal = "Ruiz", Email = email, Password = Password })).IdUser;
+    }
+
+    private static (string, string)[] AdminFields(long id, string super, string password = "") =>
+        [("Form.Id", id.ToString()), ("Form.Name", "Eva"), ("Form.LastNamePaternal", "Ruiz"), ("Form.Email", "gestor@x.y"), ("Form.IsSuperAdmin", super), ("Form.NewPassword", password)];
+
+    [Fact]
+    public async Task AdminsManageTheBusinessButNotOtherAdminsNorDelete()
+    {
+        await AddAdminAsync();
+        var http = await LoginAsync("gestor@x.y");
+        foreach (var page in new[] { "/Users/ListUsers", "/Users/Create", "/Properties", "/Rents" })
+        {
+            Assert.Equal(page, PathOf(await http.GetAsync(page)));
+        }
+        var html = await http.GetStringAsync("/Users/ListUsers");
+        Assert.DoesNotContain("href=\"/Admins\"", html);
+        Assert.DoesNotContain("Eliminar", html);
+        Assert.DoesNotContain("deletePropertyForm", await http.GetStringAsync("/Properties"));
+
+        Assert.Equal("/Account/AccessDenied", PathOf(await http.GetAsync("/Admins")));
+        var property = _db.AddProperty();
+        var client = _db.AddClient("libre@x.y");
+        foreach (var (action, id) in new[] { ("/Users/Delete", client), ("/Properties/Delete", property), ("/Admins/ChangeAccess", client) })
+        {
+            Assert.Equal("/Account/AccessDenied", PathOf(await SubmitAsync(http, "/Users/ListUsers", action, ("id", id.ToString()))));
+        }
+        Assert.Equal("/Account/AccessDenied", PathOf(await SubmitAsync(http, "/Users/ListUsers", "/Admins/Create", NewUser("otro@x.y", ("IsSuperAdmin", "true")))));
+
+        using var context = _db.CreateContext();
+        Assert.True(context.Users.Any(u => u.IdUser == client));
+        Assert.Single(context.Properties.ToList());
+        Assert.Equal(2, context.Admins.Count());
+    }
+
+    [Fact]
+    public async Task DeactivatedAdminsLoseAccessImmediately()
+    {
+        var id = await AddAdminAsync();
+        var super = await LoginAsync("admin@x.y");
+        var admin = await LoginAsync("gestor@x.y");
+
+        await SubmitAsync(super, "/Admins", "/Admins/ChangeAccess", ("id", id.ToString()), ("active", "false"));
+
+        Assert.Equal("/Account/Login", PathOf(await admin.GetAsync("/Rents")));
+        var rejected = await SubmitAsync(_factory.CreateClient(), "/Account/Login", "/Account/Login", ("Email", "gestor@x.y"), ("Password", Password));
+        Assert.Contains("Tu cuenta está desactivada.", await TextOf(rejected));
+
+        await SubmitAsync(super, "/Admins", "/Admins/ChangeAccess", ("id", id.ToString()), ("active", "true"));
+        await LoginAsync("gestor@x.y");
+    }
+
+    [Fact]
+    public async Task ChangingTheRoleOrThePasswordEndsTheSession()
+    {
+        var id = await AddAdminAsync();
+        var super = await LoginAsync("admin@x.y");
+
+        var admin = await LoginAsync("gestor@x.y");
+        Assert.Equal("/Admins", PathOf(await SubmitAsync(super, "/Admins", "/Admins/Edit", AdminFields(id, "true"))));
+        Assert.Equal("/Account/Login", PathOf(await admin.GetAsync("/Rents")));
+        admin = await LoginAsync("gestor@x.y");
+        Assert.Equal("/Admins", PathOf(await admin.GetAsync("/Admins")));
+
+        await SubmitAsync(super, "/Admins", "/Admins/Edit", AdminFields(id, "false", "otra-clave-1"));
+        Assert.Equal("/Account/Login", PathOf(await admin.GetAsync("/Rents")));
+        using var context = _db.CreateContext();
+        Assert.NotNull(await new UserService(context).AuthenticateAsync("gestor@x.y", "otra-clave-1"));
+    }
+
+    [Fact]
+    public async Task SuperAdminsCannotRemoveTheirOwnAccess()
+    {
+        var http = await LoginAsync("admin@x.y");
+        long id;
+        using (var context = _db.CreateContext()) id = context.Admins.Single().IdUser;
+
+        var rejected = await SubmitAsync(http, "/Admins", "/Admins/ChangeAccess", ("id", id.ToString()), ("active", "false"));
+        Assert.Contains("No puedes quitarte tu propio acceso.", await TextOf(rejected));
+        await SubmitAsync(http, "/Admins", "/Admins/Edit",
+            ("Form.Id", id.ToString()), ("Form.Name", "Nuevo"), ("Form.LastNamePaternal", "A"), ("Form.Email", "admin@x.y"), ("Form.IsSuperAdmin", "false"));
+
+        using var after = _db.CreateContext();
+        var admin = after.Admins.Single();
+        Assert.Equal(("Nuevo", true, true), (admin.Name, admin.IsSuperAdmin, admin.IsActive));
+
+        // Tampoco otra persona puede dejar el sistema sin superadministradores
+        var service = new UserService(after);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SetAdminActiveAsync(id, false, currentUserId: 0));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.UpdateAdminAsync(new UserAdmin { IdUser = id, Name = "N", LastNamePaternal = "A", Email = "admin@x.y" }, null, currentUserId: 0));
     }
 
     [Fact]

@@ -51,6 +51,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.Events.OnValidatePrincipal = UserSession.ValidateAsync;
         if (!builder.Environment.IsDevelopment())
         {
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
