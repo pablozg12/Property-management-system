@@ -5,6 +5,8 @@ namespace PropertyManagement.ViewModels;
 public class PropertyCardViewModel
 {
     public long Id { get; set; }
+    public long IdOwner { get; set; }
+    public string OwnerName { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public PropertyType Type { get; set; }
     public decimal MonthlyPayment { get; set; }

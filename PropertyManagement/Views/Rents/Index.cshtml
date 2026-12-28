@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Administrar rentas";
+    var isSuperAdmin = User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin);
 }
 
 <div class="properties-header">
@@ -28,6 +29,10 @@ else
         <thead>
             <tr>
                 <th>Departamento</th>
+                @if (isSuperAdmin)
+                {
+                    <th>Dueño</th>
+                }
                 <th>Estado</th>
             </tr>
         </thead>
@@ -40,7 +45,7 @@ else
                             <a asp-action="Details" asp-route-id="@rent.Id" title="Ver resumen">@rent.PropertyName</a>
                             <button type="button" class="icon-button" title="Editar renta" aria-label="Editar la renta de @rent.PropertyName"
                                     data-bs-toggle="modal" data-bs-target="#rentModal"
-                                    data-id="@rent.Id" data-property="@rent.PropertyName"
+                                    data-id="@rent.Id" data-owner="@rent.IdOwner" data-property="@rent.PropertyName"
                                     data-client="@rent.IdClient" data-client-name="@rent.ClientName"
                                     data-start="@rent.StartDate.ToString("yyyy-MM-dd")" data-finish="@rent.FinishDate.ToString("yyyy-MM-dd")"
                                     data-minimum="@rent.MinimumMonths"
@@ -53,6 +58,10 @@ else
                             </button>
                         </div>
                     </td>
+                    @if (isSuperAdmin)
+                    {
+                        <td>@rent.OwnerName</td>
+                    }
                     <td>@(rent.IsPaid ? "Pagado" : "Sin pagar")</td>
                 </tr>
             }
@@ -67,6 +76,10 @@ else
         <thead>
             <tr>
                 <th>Departamento</th>
+                @if (isSuperAdmin)
+                {
+                    <th>Dueño</th>
+                }
                 <th>Cliente</th>
             </tr>
         </thead>
@@ -75,6 +88,10 @@ else
             {
                 <tr>
                     <td><a asp-action="Settle" asp-route-id="@rent.Id">@rent.PropertyName</a></td>
+                    @if (isSuperAdmin)
+                    {
+                        <td>@rent.OwnerName</td>
+                    }
                     <td>@rent.ClientName</td>
                 </tr>
             }

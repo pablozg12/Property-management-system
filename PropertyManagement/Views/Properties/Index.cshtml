@@ -29,6 +29,10 @@
     {
         <article>
             <h2>@property.Name</h2>
+            @if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin))
+            {
+                <p class="property-owner">Dueño: @property.OwnerName</p>
+            }
             <div class="property-card">
                 @if (property.Photos.Count == 0)
                 {
@@ -60,7 +64,7 @@
                 <div class="property-actions">
                     <button type="button" class="icon-button" title="Editar" aria-label="Editar @property.Name"
                             data-bs-toggle="modal" data-bs-target="#propertyModal"
-                            data-id="@property.Id" data-name="@property.Name" data-type="@((int)property.Type)"
+                            data-id="@property.Id" data-owner="@property.IdOwner" data-name="@property.Name" data-type="@((int)property.Type)"
                             data-payment="@property.MonthlyPayment.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                             data-description="@property.Description" data-photos="@System.Text.Json.JsonSerializer.Serialize(property.Photos)" data-history="@(property.HasHistory ? "true" : "false")">
                         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

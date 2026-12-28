@@ -17,7 +17,11 @@ namespace PropertyManagement.Models;
         [MaxLength(50)]
         public string? IdBackFile { get; set; }
 
+        // Lo cambia el superadmin y vale para todos los negocios; cada admin usa ClientLink.IsBlocked
         public ClientState State {get; set;} = ClientState.AVAILABLE;
+
+        // Negocios que pueden ver a este cliente
+        public ICollection<ClientLink> Links { get; set; } = new List<ClientLink>();
 
         public ICollection<Rent> Rents { get; set; } = new List<Rent>();
     }

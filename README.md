@@ -54,10 +54,19 @@ Login, logout and access to the user's own profile, with three account types: su
 | Action | Superadministrator | Administrator | Client |
 |---|---|---|---|
 | Manage administrators | Yes | No | No |
-| Register and edit clients, and view their INE | Yes | Yes | No |
-| Add and edit properties | Yes | Yes | No |
-| Register, edit and cancel rents, and settle deposits | Yes | Yes | No |
+| Register and edit clients, and view their INE | Yes | Own business | No |
+| Add and edit properties | Yes | Own business | No |
+| Register, edit and cancel rents, and settle deposits | Yes | Own business | No |
+| Transfer properties and assign clients to other administrators | Yes | No | No |
 | Delete clients and properties without rents | Yes | No | No |
+
+### Businesses
+
+Each administrator runs a separate business. Every property belongs to one administrator, who only sees that property, its rents and the clients registered by them or renting from them. The debt they see only includes their own rents. The superadministrator sees everything and can transfer a property, along with its rents and tenants, to another administrator.
+
+These limits are query filters in `data/ApplicationDBContext.cs`, so they apply to every query. Code that needs to see all the data, such as the login or the total debt, must call `IgnoreQueryFilters`.
+
+A client has a single account and can rent from several administrators. While a client belongs to more than one business, only the superadministrator can edit their data.
 
 ### Users
 
@@ -71,7 +80,7 @@ Registration of properties with their monthly payment and availability. A proper
 
 ### Rents
 
-Links a client to a property for a minimum period of 1, 3 or 6 months, chosen in the contract. A rent cannot start before today. The first payment is the first month plus a deposit; every other month, the client pays only the monthly amount. Each client and each property can only have one active rent, and clients marked as unavailable cannot start one. When a rent ends, the property becomes available again.
+Links a client to a property for a minimum period of 1, 3 or 6 months, chosen in the contract. A rent cannot start before today. The first payment is the first month plus a deposit; every other month, the client pays only the monthly amount. Each property can only have one active rent, and each client can only have one with each administrator. Clients marked as unavailable cannot start one. When a rent ends, the property becomes available again.
 
 ### Deposits
 

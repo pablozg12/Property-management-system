@@ -42,7 +42,7 @@ public static class UserSession{
 
         var database = context.HttpContext.RequestServices.GetRequiredService<ApplicationDBContext>();
         var id = long.Parse(context.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var user = await database.Users.AsNoTracking().FirstOrDefaultAsync(u => u.IdUser == id, context.HttpContext.RequestAborted);
+        var user = await database.Users.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(u => u.IdUser == id, context.HttpContext.RequestAborted);
 
         if (user == null || context.Principal!.FindFirstValue(StampClaim) != StampOf(user))
         {

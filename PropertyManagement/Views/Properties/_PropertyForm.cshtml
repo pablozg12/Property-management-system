@@ -37,6 +37,18 @@
                             <input asp-for="Form.MonthlyPayment" type="number" min="0.01" max="99999999.99" step="0.01" required />
                             <span asp-validation-for="Form.MonthlyPayment"></span>
                         </div>
+                        @if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin))
+                        {
+                            <div>
+                                <label asp-for="Form.IdOwner">Dueño</label>
+                                <select asp-for="Form.IdOwner" required data-default="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
+                                    @foreach (var owner in Model.Owners)
+                                    {
+                                        <option value="@owner.Id">@owner.Name</option>
+                                    }
+                                </select>
+                            </div>
+                        }
                     </div>
                 </div>
 

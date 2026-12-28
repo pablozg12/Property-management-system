@@ -55,6 +55,8 @@ else
                                     data-phone="@client.PhoneNum" data-debt="@client.DebtText"
                                     data-id-front="@(client.HasIdFront ? Url.Action("IdDocument", new { id = client.Id, side = "front" }) : "")"
                                     data-id-back="@(client.HasIdBack ? Url.Action("IdDocument", new { id = client.Id, side = "back" }) : "")"
+                                    data-read-only="@(client.IsReadOnly ? "true" : "false")"
+                                    data-admins="@string.Join(' ', client.AdminIds)" data-required-admins="@string.Join(' ', client.RequiredAdminIds)"
                                     data-history="@(client.HasHistory ? "true" : "false")">@client.FullName</button>
                         </td>
                         <td>
@@ -62,8 +64,8 @@ else
                                 <button type="submit" name="available" value="@(client.IsAvailable ? "false" : "true")"
                                         class="switch" role="switch" aria-checked="@(client.IsAvailable ? "true" : "false")"
                                         aria-label="@client.FullName disponible para rentar"
-                                        title="@(client.RentedProperty != null ? "Tiene una renta activa" : client.IsAvailable ? "Disponible para rentar" : "No disponible")"
-                                        disabled="@(client.RentedProperty != null)"></button>
+                                        title="@(client.RentedProperty != null ? "Tiene una renta activa" : client.IsAvailable ? "Disponible para rentar" : client.IsLocked ? "Desactivado por el superadministrador" : "No disponible")"
+                                        disabled="@(client.RentedProperty != null || client.IsLocked)"></button>
                             </form>
                         </td>
                         <td>@client.DebtText</td>

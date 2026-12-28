@@ -23,14 +23,14 @@ public class RentService{
     // Obtener las rentas activas con su propiedad y su cliente
     public async Task<List<Rent>> GetActiveRentsAsync(){
         return await _context.Rents
-            .Include(r => r.Property).Include(r => r.Client).Include(r => r.DepositDeductions)
+            .Include(r => r.Property.Owner).Include(r => r.Client).Include(r => r.DepositDeductions)
             .Where(r => r.State == RentState.ACTIVE)
             .ToListAsync();
     }
 
     // Rentas finalizadas cuyo depósito falta por liquidar
     public async Task<List<Rent>> GetUnsettledRentsAsync(){
-        return await _context.Rents.Include(r => r.Property).Include(r => r.Client)
+        return await _context.Rents.Include(r => r.Property.Owner).Include(r => r.Client)
             .Where(r => r.State != RentState.ACTIVE && r.DepositSettledAt == null)
             .ToListAsync();
     }
@@ -38,7 +38,7 @@ public class RentService{
     // Una renta con su propiedad, su cliente y los descuentos del depósito
     public async Task<Rent?> GetRentDetailsAsync(long id){
         return await _context.Rents
-            .Include(r => r.Property).Include(r => r.Client).Include(r => r.DepositDeductions)
+            .Include(r => r.Property.Owner).Include(r => r.Client).Include(r => r.DepositDeductions)
             .FirstOrDefaultAsync(r => r.IdRent == id);
     }
 
@@ -102,7 +102,7 @@ public class RentService{
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-        var rent = await _context.Rents.FindAsync(id);
+        var rent = await _context.Rents.Include(r => r.Property).FirstOrDefaultAsync(r => r.IdRent == id);
         if (rent == null)
         {
             return false;
@@ -136,7 +136,8 @@ public class RentService{
 
             if (newClient != previousClient)
             {
-                await EnsureClientIsFreeAsync(newClient);
+                await EnsureClientIsFreeAsync(newClient, rent.Property.IdOwner);
+                await ClientLinks.AddAsync(_context, newClient, rent.Property.IdOwner);
                 rent.IdClient = newClient;
             }
 
@@ -330,7 +331,8 @@ public class RentService{
         }
     }
 
-    private async Task EnsureClientIsFreeAsync(long clientId)
+    // Un cliente puede rentar con varios dueños, pero solo una propiedad a la vez con cada uno
+    private async Task EnsureClientIsFreeAsync(long clientId, long ownerId)
     {
         var client = await _context.Clients.FirstOrDefaultAsync(c => c.IdUser == clientId);
         if (client == null)
@@ -338,22 +340,21 @@ public class RentService{
             throw new InvalidOperationException("El cliente no existe.");
         }
 
-        if (client.State != ClientState.AVAILABLE)
+        if (client.State != ClientState.AVAILABLE
+            || await _context.ClientLinks.AnyAsync(l => l.IdClient == clientId && l.IdAdmin == ownerId && l.IsBlocked))
         {
             throw new InvalidOperationException("El cliente no está disponible para rentar.");
         }
 
-        if (await _context.Rents.AnyAsync(r => r.IdClient == clientId && r.State == RentState.ACTIVE))
+        if (await _context.Rents.AnyAsync(r => r.IdClient == clientId && r.State == RentState.ACTIVE && r.Property.IdOwner == ownerId))
         {
-            throw new InvalidOperationException("El cliente ya tiene una renta activa.");
+            throw new InvalidOperationException("El cliente ya tiene una renta activa con este dueño.");
         }
     }
 
     // Comprueba que cliente y propiedad estén libres y marca la propiedad como ocupada
     private async Task ReserveAsync(Rent rent)
     {
-        await EnsureClientIsFreeAsync(rent.IdClient);
-
         var property = await _context.Properties.FirstOrDefaultAsync(p => p.IdProperty == rent.IdProperty);
         if (property == null)
         {
@@ -365,6 +366,9 @@ public class RentService{
         {
             throw new InvalidOperationException("La propiedad no está disponible.");
         }
+
+        await EnsureClientIsFreeAsync(rent.IdClient, property.IdOwner);
+        await ClientLinks.AddAsync(_context, rent.IdClient, property.IdOwner);
 
         property.State = PropertyState.NOT_AVAILABLE;
         rent.State = RentState.ACTIVE;

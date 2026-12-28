@@ -227,6 +227,42 @@ public sealed class WebTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AdminsCannotOpenOtherBusinessesByUrl()
+    {
+        var id = await AddAdminAsync();
+        var super = await LoginAsync("admin@x.y");
+        await CreateClientAsync(super, NewUser("luis@x.y"));
+        long client;
+        using (var context = _db.CreateContext()) client = context.Clients.Single(c => c.Email == "luis@x.y").IdUser;
+        var rent = new Rent { IdClient = client, IdProperty = _db.AddProperty("Ajena"), Amount = 500, StartDate = DateTime.Today, FinishDate = DateTime.Today.AddMonths(6) };
+        using (var context = _db.CreateContext()) await new RentService(context).AddRentAsync(rent);
+        var own = _db.AddProperty("Propia", id);
+
+        var http = await LoginAsync("gestor@x.y");
+        foreach (var url in new[] { $"/Rents/Details/{rent.IdRent}", $"/Rents/Settle/{rent.IdRent}", $"/Users/IdDocument/{client}?side=front" })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await super.GetAsync(url)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync(url)).StatusCode);
+        }
+        Assert.DoesNotContain("Ajena", await http.GetStringAsync("/Rents"));
+        var properties = await http.GetStringAsync("/Properties");
+        Assert.DoesNotContain("Ajena", properties);
+        Assert.Contains("Propia", properties);
+        Assert.DoesNotContain("luis@x.y", await http.GetStringAsync("/Users/ListUsers"));
+        await SubmitAsync(http, "/Rents", "/Rents/Cancel", ("id", rent.IdRent.ToString()));
+
+        // Aunque se envíe otro dueño en el formulario, la propiedad sigue siendo suya
+        await SubmitAsync(http, "/Properties", "/Properties/Save", ("Form.Id", own.ToString()), ("Form.Name", "Propia 2"), ("Form.Type", "1"),
+            ("Form.MonthlyPayment", "600"), ("Form.Description", "D"), ("Form.IdOwner", "1"));
+        using var after = _db.CreateContext();
+        Assert.Equal(RentState.ACTIVE, after.Rents.Single().State);
+        Assert.Equal(("Propia 2", id), after.Properties.Where(p => p.IdProperty == own).AsEnumerable().Select(p => (p.Name, p.IdOwner)).Single());
+
+        // Con el correo de un cliente ajeno recibe un aviso, sin sus datos
+        Assert.Contains("pide al superadministrador", await TextOf(await CreateClientAsync(http, NewUser("luis@x.y"))));
+    }
+
+    [Fact]
     public async Task DeactivatedAdminsLoseAccessImmediately()
     {
         var id = await AddAdminAsync();

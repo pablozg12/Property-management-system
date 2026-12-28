@@ -37,6 +37,10 @@
     <section>
         <h2>Contrato</h2>
         <dl class="summary-list">
+            @if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin))
+            {
+                <div><dt>Dueño</dt><dd>@rent.Property.Owner.FullName</dd></div>
+            }
             <div><dt>Cliente</dt><dd>@Model.ClientName</dd></div>
             <div><dt>Situación</dt><dd>@(active ? "Activa" : "Finalizada")</dd></div>
             <div><dt>Fecha de inicio</dt><dd>@Date(rent.StartDate)</dd></div>
