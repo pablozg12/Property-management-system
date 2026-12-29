@@ -70,6 +70,8 @@ A client has a single account and can rent from several administrators. While a 
 
 ### Users
 
+Clients can create their own account from the login screen; until they contact a business, only the superadministrator sees them. Login and sign-up accept up to 10 attempts per minute from the same address.
+
 Creation, listing and editing of clients and administrators. Administrators can be deactivated but not deleted, and there is always at least one active superadministrator. Email addresses must be unique.
 
 Registering a client requires photos of both sides of their INE (official ID). They are encrypted and stored in `PropertyManagement/id-documents`, outside the public folders and the repository. Only administrators can open them, and each access is logged. The encryption keys are managed by ASP.NET and stored outside the project (on Windows, in `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys`): without them, the photos cannot be recovered.

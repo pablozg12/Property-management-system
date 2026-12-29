@@ -125,8 +125,6 @@ public class AccountController : Controller
     public async Task<IActionResult> SignUp(SignUpViewModel model){
         if(User.Identity?.IsAuthenticated == true){
             return LocalRedirect("~/");
-        }else{
-            return View(model);
         }
 
         if (!ModelState.IsValid){
