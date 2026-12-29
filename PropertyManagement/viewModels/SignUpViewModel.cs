@@ -9,7 +9,7 @@ public class SignUpViewModel : RegisterClientViewModel{
 
     [Display(Name = "Repite contraseña")]
     [Required(ErrorMessage = "Escribe otra vez la contraseña.")]
-    [Compare(nameof(Password), ErrorMessage = "Las contraseñas no coindicen.")]
+    [Compare(nameof(Password), ErrorMessage = "Las contraseñas no coinciden.")]
     [DataType(DataType.Password)]
     public string ConfirmPassword { get; set; } = string.Empty;
 }

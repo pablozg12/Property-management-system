@@ -120,3 +120,14 @@
   padding: 0;
   list-style: none;
 }
+
+/* Crear cuenta */
+.login-form input[type="file"] {
+  padding: 8px;
+}
+
+.login-link {
+  margin-top: 1rem;
+  color: var(--login-brown);
+  text-align: center;
+}

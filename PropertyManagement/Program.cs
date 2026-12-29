@@ -74,8 +74,8 @@ builder.Services.AddRateLimiter(options => {
     options.OnRejected = async (context, cancellationToken) =>
     {
         context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-        context.HttpContext.Response.ContentType = "text/plain; harset=utf-8";
-        await context.HttpContext.Response.WriteAsync("Demasiados intentos. Espera un minuto vuelve a intentarlo.",cancellationToken);
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        await context.HttpContext.Response.WriteAsync("Demasiados intentos. Espera un minuto y vuelve a intentarlo.",cancellationToken);
     };
 });
 

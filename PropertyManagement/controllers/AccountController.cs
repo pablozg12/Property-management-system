@@ -108,7 +108,7 @@ public class AccountController : Controller
         return View();
     }
 
-    //GET: /Account/SingUp
+    //GET: /Account/SignUp
     [HttpGet]
     [AllowAnonymous]
     public IActionResult SignUp(){
@@ -124,9 +124,9 @@ public class AccountController : Controller
     [EnableRateLimiting("account")]
     public async Task<IActionResult> SignUp(SignUpViewModel model){
         if(User.Identity?.IsAuthenticated == true){
-            LocalRedirect("~/");
+            return LocalRedirect("~/");
         }else{
-            View();
+            return View(model);
         }
 
         if (!ModelState.IsValid){

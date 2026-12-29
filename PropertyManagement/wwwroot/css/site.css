@@ -661,14 +661,3 @@ a.side-menu-item:focus-visible,
   margin-bottom: 0.25rem;
   font-size: 1rem;
 }
-
-/* Crear cuenta */
-.login-form input[type="file"] {
-  padding: 8px;
-}
-
-.login-link {
-  margin-top: 1rem;
-  color: var(--login-brown);
-  text-align: center;
-}
