@@ -120,3 +120,80 @@
   padding: 0;
   list-style: none;
 }
+
+/* Crear cuenta */
+.login-form input[type="file"] {
+  padding: 8px;
+}
+
+.login-link {
+  margin-top: 1rem;
+  color: var(--login-brown);
+  text-align: center;
+}
+
+.login-form.signup-form {
+  max-width: 720px;
+}
+
+.signup-form h2 {
+  margin: 0 0 1.5rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.signup-form fieldset {
+  min-width: 0;
+  margin-bottom: 1.5rem;
+}
+
+.signup-form legend {
+  margin-bottom: 1rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 2px solid var(--login-brown);
+  color: var(--login-brown);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.signup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 1.5rem;
+}
+
+.signup-grid > * {
+  min-width: 0;
+}
+
+.signup-form label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 1rem;
+}
+
+.signup-form input {
+  width: 100%;
+  margin-bottom: 0.35rem;
+}
+
+.signup-form .login-error {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.signup-wide {
+  grid-column: 1 / -1;
+}
+
+.signup-note {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 576px) {
+  .signup-grid {
+    grid-template-columns: 1fr;
+  }
+}

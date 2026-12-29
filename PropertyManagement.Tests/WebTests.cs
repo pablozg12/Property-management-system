@@ -321,6 +321,53 @@ public sealed class WebTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ClientsCanSignUpAndOnlyTheSuperAdminSeesThem()
+    {
+        await AddAdminAsync();
+        var http = _factory.CreateClient();
+        Task<HttpResponseMessage> SignUpAsync(string email, string confirm) => UploadAsync(http, "/Account/SignUp", "/Account/SignUp",
+            NewUser(email, ("ConfirmPassword", confirm), ("PhoneNum", "6441234567"), ("Debt", "-999")), ("IdFront", Png), ("IdBack", Png));
+
+        Assert.Contains("Las contraseñas no coinciden.", await TextOf(await SignUpAsync("luis@x.y", "otra-clave")));
+        Assert.Contains("El correo ya está registrado.", await TextOf(await SignUpAsync("ana@x.y", "password1")));
+        Assert.Empty(Directory.GetFiles(_idsFolder));
+
+        Assert.Equal("/", PathOf(await SignUpAsync("luis@x.y", "password1")));
+        Assert.Equal("/Account/Profile", PathOf(await http.GetAsync("/Account/Profile"))); // entra sin iniciar sesión otra vez
+        Assert.Equal("/Account/AccessDenied", PathOf(await http.GetAsync("/Users/ListUsers")));
+
+        Assert.Contains("luis@x.y", await (await LoginAsync("admin@x.y")).GetStringAsync("/Users/ListUsers"));
+        Assert.DoesNotContain("luis@x.y", await (await LoginAsync("gestor@x.y")).GetStringAsync("/Users/ListUsers"));
+    }
+
+    [Fact]
+    public async Task TooManyLoginAttemptsAreRejected()
+    {
+        var http = _factory.CreateClient();
+        HttpResponseMessage response = null!;
+        for (var i = 0; i < 11; i++)
+        {
+            response = await SubmitAsync(http, "/Account/Login", "/Account/Login", ("Email", "ana@x.y"), ("Password", "incorrecta"));
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SignUpWithAnOpenSessionCreatesNothing()
+    {
+        var http = await LoginAsync("admin@x.y");
+        var html = await http.GetStringAsync("/Users/Create");
+        var form = new MultipartFormDataContent { { new StringContent(Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value), "__RequestVerificationToken" } };
+        foreach (var (k, v) in NewUser("z@x.y", ("ConfirmPassword", "password1"), ("PhoneNum", "6441234567"))) form.Add(new StringContent(v), k);
+        form.Add(new ByteArrayContent(Png), "IdFront", "a.png"); form.Add(new ByteArrayContent(Png), "IdBack", "a.png");
+        await http.PostAsync("/Account/SignUp", form);
+        using var context = _db.CreateContext();
+        Assert.False(context.Clients.Any(c => c.Email == "z@x.y"));
+        Assert.Equal("/Admins", PathOf(await http.GetAsync("/Admins"))); // conserva su sesión
+    }
+
+    [Fact]
     public async Task InvalidFormsShowErrorsAndSaveNothing()
     {
         var http = await LoginAsync("admin@x.y");

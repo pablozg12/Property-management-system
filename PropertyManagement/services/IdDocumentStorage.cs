@@ -66,4 +66,21 @@ public class IdDocumentStorage{
         ".webp" => "image/webp",
         _ => null
     };
+
+    // Guarda las fotos elegidas y ejecuta la operación. Si algo falla, no deja archivos sueltos
+    public async Task<T> SaveWithAsync<T>(IFormFile? front, IFormFile? back, Func<string?, string?, Task<T>> action){
+        string? frontName = null, backName = null;
+        try
+        {
+            frontName = front == null ? null : await SaveAsync(front);
+            backName = back == null ? null : await SaveAsync(back);
+            return await action(frontName, backName);
+        }
+        catch
+        {
+            Delete(frontName);
+            Delete(backName);
+            throw;
+        }
+    }
 }

@@ -22,7 +22,7 @@ public class UserDataViewModel
     [Display(Name = "Teléfono")]
     [Phone(ErrorMessage = "El teléfono no es válido.")]
     [StringLength(20, ErrorMessage = "Máximo {1} caracteres.")]
-    public string? PhoneNum { get; set; }
+    public virtual string? PhoneNum { get; set; }
 
     [Display(Name = "Correo Electrónico")]
     [Required(ErrorMessage = "El correo es obligatorio.")]

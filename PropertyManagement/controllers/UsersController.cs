@@ -117,24 +117,6 @@ public class UsersController : Controller
         return File(document.Value.Content, document.Value.ContentType);
     }
 
-    // Guarda las fotos elegidas y ejecuta la operación. Si algo falla, no deja archivos sueltos
-    private async Task<T> WithIdDocumentsAsync<T>(IFormFile? front, IFormFile? back, Func<string?, string?, Task<T>> action)
-    {
-        string? frontName = null, backName = null;
-        try
-        {
-            frontName = front == null ? null : await _idDocuments.SaveAsync(front);
-            backName = back == null ? null : await _idDocuments.SaveAsync(back);
-            return await action(frontName, backName);
-        }
-        catch
-        {
-            _idDocuments.Delete(frontName);
-            _idDocuments.Delete(backName);
-            throw;
-        }
-    }
-
     // POST: /Users/Edit
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -151,7 +133,7 @@ public class UsersController : Controller
             var (oldFront, oldBack) = (current.IdFrontFile, current.IdBackFile);
             try
             {
-                await WithIdDocumentsAsync(form.IdFront, form.IdBack, (front, back) => _userService.UpdateClientAsync(new UserClient
+                await _idDocuments.SaveWithAsync(form.IdFront, form.IdBack, (front, back) => _userService.UpdateClientAsync(new UserClient
                 {
                     IdUser = form.Id,
                     Name = form.Name,
@@ -245,7 +227,7 @@ public class UsersController : Controller
         try
         {
             // Usamos nuestro servicio para registrar aplicando las reglas de negocio
-            await WithIdDocumentsAsync(model.IdFront, model.IdBack, (front, back) =>
+            await _idDocuments.SaveWithAsync(model.IdFront, model.IdBack, (front, back) =>
             {
                 (client.IdFrontFile, client.IdBackFile) = (front, back);
                 return _userService.RegisterClientAsync(client);
