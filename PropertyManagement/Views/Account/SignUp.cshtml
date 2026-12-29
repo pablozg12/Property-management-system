@@ -1,0 +1,55 @@
+@model PropertyManagement.ViewModels.SignUpViewModel
+
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = "Crear cuenta";
+}
+
+<form asp-action="SignUp" method="post" enctype="multipart/form-data" class="login-form">
+    <div asp-validation-summary="ModelOnly" class="login-error" role="alert"></div>
+
+    <label asp-for="Name"></label>
+    <input asp-for="Name" autocomplete="given-name" />
+    <span asp-validation-for="Name" class="login-error"></span>
+
+    <label asp-for="LastNamePaternal"></label>
+    <input asp-for="LastNamePaternal" autocomplete="family-name"/>
+    <span asp-validation-for="LastNamePaternal" class="login-error"></span>
+
+    <label asp-for="LastNameMaternal"></label>
+    <input asp-for="LastNameMaternal" autocomplete="family-name"/>
+    <span asp-validation-for="LastNameMaternal" class="login-error"></span>
+
+    <label asp-for="PhoneNum"></label>
+    <input asp-for="PhoneNum" type="tel" autocomplete="tel" />
+    <span asp-validation-for="PhoneNum" class="login-error"></span>
+
+    <label asp-for="Email"></label>
+    <input asp-for="Email" type="email" autocomplete="username" />
+    <span asp-validation-for="Email" class="login-error"></span>
+
+    <label asp-for="Password"></label>
+    <input asp-for="Password" autocomplete="new-password" />
+    <span asp-validation-for="Password" class="login-error"></span>
+
+    <label asp-for="ConfirmPassword"></label>
+    <input asp-for="ConfirmPassword" autocomplete="new-password" />
+    <span asp-validation-for="ConfirmPassword" class="login-error"></span>
+
+    <label asp-for="IdFront"></label>
+    <input asp-for="IdFront" accept="image/jpeg,image/png,image/webp" />
+    <span asp-validation-for="IdFront" class="login-error"></span>
+
+    <label asp-for="IdBack"></label>
+    <input asp-for="IdBack" accept="image/jpeg,image/png,image/webp" />
+    <span asp-validation-for="IdBack" class="login-error"></span>
+
+    <p>Tu INE se guarda cifrada. Solo la verán el superadministrador y los dueños a los que les solicites una renta.</p>
+
+    <button type="submit">Crear cuenta</button>
+    <a asp-action="Login" class="login-link">Ya tengo cuenta</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
