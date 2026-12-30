@@ -222,4 +222,120 @@ public sealed class OwnershipTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => new PropertyService(all).UpdatePropertyAsync(
             new Property { IdProperty = second, Name = "Local", MonthlyPayment = 500, Description = "D", IdOwner = _raul }));
     }
+
+    private static async Task<long> AddBuildingAsync(ApplicationDBContext context, string name, long owner = 0)
+    {
+        var building = new Building { Name = name, IdOwner = owner };
+        await new BuildingService(context).AddBuildingAsync(building);
+        return building.IdBuilding;
+    }
+
+    private static async Task<long> AddApartmentAsync(ApplicationDBContext context, string name, long? building, PropertyType type = PropertyType.APARTMENT)
+    {
+        var property = new Property { Name = name, Description = "D", MonthlyPayment = 500, Type = type, IdBuilding = building };
+        await new PropertyService(context).AddPropertyAsync(property);
+        return property.IdProperty;
+    }
+
+    [Fact]
+    public async Task ApartmentsAlwaysHaveABuildingOfTheSameOwner()
+    {
+        long foreign;
+        using (var raul = AsAdmin(_raul)) foreign = await AddBuildingAsync(raul, "De Raúl", _eva); // aunque indique otro dueño, es suyo
+
+        using var eva = AsAdmin(_eva);
+        var building = await AddBuildingAsync(eva, "Casa Blanca");
+        var first = await AddApartmentAsync(eva, "1", building);
+        var second = await AddApartmentAsync(eva, "2", null);
+        var third = await AddApartmentAsync(eva, "3", null);
+        var house = await AddApartmentAsync(eva, "Casa", building, PropertyType.HOUSE);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => AddApartmentAsync(eva, "4", foreign));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => AddBuildingAsync(eva, " "));
+
+        using var all = _db.CreateContext();
+        string? BuildingOf(long id) => all.Properties.AsNoTracking().Include(p => p.Building).Single(p => p.IdProperty == id).Building?.Name;
+        Assert.Equal(["Casa Blanca", "Sin edificio", "Sin edificio", null], new[] { first, second, third, house }.Select(BuildingOf));
+        Assert.Equal(_raul, all.Buildings.Single(b => b.IdBuilding == foreign).IdOwner);
+        Assert.Equal(3, all.Buildings.Count()); // "Sin edificio" se crea una sola vez
+
+        // Moverlo a un edificio, y al editar sin indicar edificio, conservarlo
+        using var again = AsAdmin(_eva);
+        var service = new PropertyService(again);
+        var changes = new Property { IdProperty = second, Name = "2", Description = "D", MonthlyPayment = 600, IdBuilding = building };
+        Assert.True(await service.UpdatePropertyAsync(changes));
+        changes.IdBuilding = null;
+        Assert.True(await service.UpdatePropertyAsync(changes));
+        Assert.Equal("Casa Blanca", BuildingOf(second));
+        changes.IdBuilding = foreign;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.UpdatePropertyAsync(changes));
+    }
+
+    [Fact]
+    public async Task BuildingsAreSeparatedByOwnerAndNotDeletedWithApartments()
+    {
+        long building, empty;
+        using (var eva = AsAdmin(_eva))
+        {
+            building = await AddBuildingAsync(eva, "Casa Blanca");
+            empty = await AddBuildingAsync(eva, "Vacío");
+            await AddApartmentAsync(eva, "1", building);
+        }
+
+        using (var raul = AsAdmin(_raul))
+        {
+            var service = new BuildingService(raul);
+            Assert.Empty(await service.GetAllBuildingsAsync());
+            Assert.Null(await service.GetBuildingByIdAsync(building));
+            Assert.False(await service.UpdateBuildingAsync(new Building { IdBuilding = building, Name = "X" }));
+            Assert.False(await service.DeleteBuildingAsync(empty));
+        }
+
+        using var own = AsAdmin(_eva);
+        var mine = new BuildingService(own);
+        Assert.Single((await mine.GetBuildingByIdAsync(building))!.Apartments);
+        Assert.False(await mine.DeleteBuildingAsync(building));
+        Assert.True(await mine.DeleteBuildingAsync(empty));
+    }
+
+    [Fact]
+    public async Task TransferringABuildingMovesItsApartmentsAndTenants()
+    {
+        long building, first, client;
+        using (var eva = AsAdmin(_eva))
+        {
+            building = await AddBuildingAsync(eva, "Casa Blanca");
+            first = await AddApartmentAsync(eva, "1", building);
+            await AddApartmentAsync(eva, "2", building);
+            client = await RegisterAsync(eva, "ana@x.y");
+            await RentAsync(eva, client, first);
+        }
+
+        using (var super = AsSuper())
+        {
+            Assert.True(await new BuildingService(super).UpdateBuildingAsync(new Building { IdBuilding = building, Name = "Casa Blanca", IdOwner = _raul }));
+        }
+
+        using (var raul = AsAdmin(_raul))
+        {
+            Assert.Equal(2, Assert.Single(await new BuildingService(raul).GetAllBuildingsAsync()).Apartments.Count);
+            Assert.Single(await new RentService(raul).GetActiveRentsAsync());
+            Assert.Equal(client, Assert.Single(await new UserService(raul).GetClientsAsync()).IdUser);
+        }
+        using (var eva = AsAdmin(_eva))
+        {
+            Assert.Empty(await new BuildingService(eva).GetAllBuildingsAsync());
+            Assert.Empty(await new PropertyService(eva).GetAllPropertiesAsync());
+            Assert.Empty(await new UserService(eva).GetClientsAsync());
+        }
+
+        // Al pasar solo un departamento, sale del edificio y va al "Sin edificio" del nuevo dueño
+        using (var super = AsSuper())
+        {
+            await new PropertyService(super).UpdatePropertyAsync(
+                new Property { IdProperty = first, Name = "1", Description = "D", MonthlyPayment = 500, IdOwner = _eva });
+        }
+        using var all = _db.CreateContext();
+        var moved = all.Properties.Include(p => p.Building).Single(p => p.IdProperty == first);
+        Assert.Equal((_eva, _eva, "Sin edificio"), (moved.IdOwner, moved.Building!.IdOwner, moved.Building.Name));
+    }
 }

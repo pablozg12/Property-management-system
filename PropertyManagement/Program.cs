@@ -37,6 +37,7 @@ builder.Services.AddControllersWithViews();
 
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<PropertyService>();
+builder.Services.AddScoped<BuildingService>();
 builder.Services.AddScoped<RentService>();
 var uploadsFolder = Path.Combine(builder.Environment.ContentRootPath, "uploads");
 builder.Services.AddSingleton(new PhotoStorage(uploadsFolder));

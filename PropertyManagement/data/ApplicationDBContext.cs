@@ -24,6 +24,7 @@ namespace PropertyManagement.Data
 
         public DbSet<ClientLink> ClientLinks { get; set; } = null!;
 
+        public DbSet<Building> Buildings { get; set; } = null!;
         public DbSet<Property> Properties { get; set; } = null!;
         public DbSet<Rent> Rents { get; set; } = null!;
         public DbSet<Payment> Payments { get; set; } = null!;
@@ -43,6 +44,7 @@ namespace PropertyManagement.Data
             modelBuilder.Entity<User>().HasQueryFilter(u => SeesAll || u.IdUser == CurrentUserId
                 || ClientLinks.Any(l => l.IdClient == u.IdUser && l.IdAdmin == CurrentUserId));
             modelBuilder.Entity<ClientLink>().HasQueryFilter(l => SeesAll || l.IdAdmin == CurrentUserId);
+            modelBuilder.Entity<Building>().HasQueryFilter(b => SeesAll || b.IdOwner == CurrentUserId);
             modelBuilder.Entity<Property>().HasQueryFilter(p => SeesAll || p.IdOwner == CurrentUserId);
             modelBuilder.Entity<Rent>().HasQueryFilter(r => SeesAll || r.Property.IdOwner == CurrentUserId);
             modelBuilder.Entity<Payment>().HasQueryFilter(p => SeesAll || p.Rent.Property.IdOwner == CurrentUserId);
@@ -66,6 +68,18 @@ namespace PropertyManagement.Data
                 .HasOne(p => p.Owner)
                 .WithMany()
                 .HasForeignKey(p => p.IdOwner)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Building>()
+                .HasOne(b => b.Owner)
+                .WithMany()
+                .HasForeignKey(b => b.IdOwner)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Property>()
+                .HasOne(p => p.Building)
+                .WithMany(b => b.Apartments)
+                .HasForeignKey(p => p.IdBuilding)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // No borrar en cascada: el historial de rentas y pagos se conserva
