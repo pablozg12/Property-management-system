@@ -384,6 +384,32 @@ public sealed class WebTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ClientsOnlySeeAvailableProperties()
+    {
+        var owner = await AddAdminAsync();
+        _db.AddProperty("Libre", owner);
+        var hidden = _db.AddProperty("Oculta", owner);
+        using (var context = _db.CreateContext())
+        {
+            await new PropertyService(context).ChangePropertyStateAsync(hidden, PropertyState.NOT_AVAILABLE);
+        }
+
+        var http = await LoginAsync("ana@x.y");
+        var catalog = WebUtility.HtmlDecode(await http.GetStringAsync("/Catalog"));
+        Assert.Contains("Libre", catalog);
+        Assert.Contains("$1,000.00", catalog); // primer mes y depósito
+        Assert.DoesNotContain("Oculta", catalog);
+        Assert.DoesNotContain("Eva Ruiz", catalog); // no muestra al dueño
+
+        Assert.Equal("/Account/Login", PathOf(await _factory.CreateClient().GetAsync("/Catalog")));
+        Assert.Equal("/Account/AccessDenied", PathOf(await (await LoginAsync("admin@x.y")).GetAsync("/Catalog")));
+
+        // Al quitarle el acceso al dueño, sus propiedades dejan de ofrecerse
+        using (var context = _db.CreateContext()) await new UserService(context).SetAdminActiveAsync(owner, false, 0);
+        Assert.DoesNotContain("Libre", await http.GetStringAsync("/Catalog"));
+    }
+
+    [Fact]
     public async Task FormsWithoutAntiforgeryTokenAreRejected()
     {
         var http = await LoginAsync("admin@x.y");
