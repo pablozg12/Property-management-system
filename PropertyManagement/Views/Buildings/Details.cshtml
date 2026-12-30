@@ -1,0 +1,53 @@
+@model PropertyManagement.ViewModels.BuildingDetailsViewModel
+@using static PropertyManagement.ViewModels.RentDetailsViewModel
+
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="properties-header">
+    <h1>@Model.Name</h1>
+    <a asp-controller="Properties" asp-action="Index" class="add-button">Volver</a>
+</div>
+
+<dl class="summary-list">
+    @if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin)){
+        <div><dt>Dueño</dt><dd>@Model.OwnerName</dd></div>
+    }
+    <div><dt>Zona</dt><dd>@(Model.Zone ?? "Sin zona")</dd></div>
+    <div><dt>Dirección</dt><dd>@(Model.Address ?? "Sin dirección")</dd></div>
+</dl>
+
+@if (Model.Description != null)
+    {
+        <p class="summary-text">@Model.Description</p>
+    }
+
+<h2 class="rents-subtitle">Departamentos</h2>
+
+@if (Model.Apartments.Count == 0)
+{
+    <p>Este edificio todavía no tiene departamentos.</p>
+}
+else
+{
+    <table class="clients-table rents-table">
+        <thead>
+            <tr>
+                <th>Departamento</th>
+                <th>Mensualidad</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var apartment in Model.Apartments)
+            {
+                <tr>
+                    <td>@apartment.Name</td>
+                    <td>@Money(apartment.MonthlyPayment)</td>
+                    <td>@apartment.Status</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

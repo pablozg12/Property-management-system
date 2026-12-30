@@ -368,6 +368,38 @@ public sealed class WebTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AdminsOpenOnlyTheirOwnBuildings()
+    {
+        var owner = await AddAdminAsync();
+        long own, foreign;
+        using (var context = _db.CreateContext())
+        {
+            var service = new BuildingService(context);
+            var mine = new Building { Name = "Casa Blanca", IdOwner = owner };
+            var other = new Building { Name = "Ajeno", IdOwner = context.Admins.Single(a => a.IsSuperAdmin).IdUser };
+            await service.AddBuildingAsync(mine);
+            await service.AddBuildingAsync(other);
+            (own, foreign) = (mine.IdBuilding, other.IdBuilding);
+            await new PropertyService(context).AddPropertyAsync(new Property
+            {
+                Name = "Departamento 1", Description = "D", MonthlyPayment = 4500, IdOwner = owner, IdBuilding = own
+            });
+        }
+
+        var http = await LoginAsync("gestor@x.y");
+        var list = WebUtility.HtmlDecode(await http.GetStringAsync("/Properties"));
+        Assert.Contains("Casa Blanca", list);
+        Assert.Contains("1 de 1 disponibles", list);
+        Assert.DoesNotContain("Ajeno", list);
+
+        var details = WebUtility.HtmlDecode(await http.GetStringAsync($"/Buildings/Details/{own}"));
+        Assert.Contains("Departamento 1", details);
+        Assert.Contains("$4,500.00", details);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/Buildings/Details/{foreign}")).StatusCode);
+        Assert.Equal("/Account/AccessDenied", PathOf(await (await LoginAsync("ana@x.y")).GetAsync($"/Buildings/Details/{own}")));
+    }
+
+    [Fact]
     public async Task InvalidFormsShowErrorsAndSaveNothing()
     {
         var http = await LoginAsync("admin@x.y");

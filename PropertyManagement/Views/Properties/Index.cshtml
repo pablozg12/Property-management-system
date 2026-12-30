@@ -19,6 +19,33 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
+@if (Model.Buildings.Count > 0)
+{
+    <h2 class="rents-subtitle">Edificios</h2>
+    <div class="properties-grid">
+        @foreach (var building in Model.Buildings)
+        {
+            <article>
+                <h2>@building.Name</h2>
+                @if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin)){
+                    <p class="property-owner">Dueño: @building.OwnerName</p>
+                }
+                <a asp-controller="Buildings" asp-action="Details" asp-route-id="@building.Id" class="property-card building-card">
+                    @if (building.Photo == null){
+                        <div class="property-photo property-no-photo">Sin foto</div>
+                    }else{
+                        <img src="@building.Photo" alt="Foto de @building.Name" class="property-photo" />
+                    }
+                    <span>@building.Zone</span>
+                    <strong>@building.Available de @building.Total disponibles</strong>
+                </a>
+            </article>
+        }
+    </div>
+
+    <h2 class="rents-subtitle">Propiedades</h2>
+}
+
 @if (Model.Cards.Count == 0)
 {
     <p>Todavía no hay propiedades registradas.</p>

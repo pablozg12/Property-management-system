@@ -14,12 +14,14 @@ public class PropertiesController : Controller
     private readonly PropertyService _propertyService;
     private readonly UserService _userService;
     private readonly PhotoStorage _photos;
+    private readonly BuildingService _buildingService;
 
-    public PropertiesController(PropertyService propertyService, UserService userService, PhotoStorage photos)
+    public PropertiesController(PropertyService propertyService, UserService userService, PhotoStorage photos, BuildingService buildingService)
     {
         _propertyService = propertyService;
         _userService = userService;
         _photos = photos;
+        _buildingService = buildingService;
     }
 
     // GET: /Properties
@@ -141,7 +143,12 @@ public class PropertiesController : Controller
 
     private async Task<PropertyListViewModel> GetListAsync()
     {
-        var list = new PropertyListViewModel { Cards = await GetCardsAsync() };
+
+        var list = new PropertyListViewModel {
+            Buildings = await GetBuildingAsync(),
+            Cards = await GetCardsAsync()
+        };
+
         if (User.IsInRole(Roles.SuperAdmin))
         {
             list.Owners = (await _userService.GetAdminsAsync()).Select(a => new OwnerOption(a.IdUser, a.FullName)).ToList();
@@ -168,6 +175,20 @@ public class PropertiesController : Controller
             IsAvailable = p.State == PropertyState.AVAILABLE,
             HasActiveRent = rentedIds.Contains(p.IdProperty),
             HasHistory = historyIds.Contains(p.IdProperty)
+        }).ToList();
+    }
+
+    private async Task<List<BuildingCardViewModel>> GetBuildingAsync(){
+        var buildings = await _buildingService.GetAllBuildingsAsync();
+
+        return buildings.OrderBy(b => b.Name).Select(b => new BuildingCardViewModel{
+            Id = b.IdBuilding,
+            Name = b.Name,
+            Zone = b.Zone,
+            OwnerName = b.Owner.FullName,
+            Photo = b.PhotoPaths.FirstOrDefault(),
+            Total = b.Apartments.Count,
+            Available = b.Apartments.Count(a => a.State == PropertyState.AVAILABLE)
         }).ToList();
     }
 }

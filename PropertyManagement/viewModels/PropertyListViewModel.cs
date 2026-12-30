@@ -2,6 +2,8 @@ namespace PropertyManagement.ViewModels;
 
 public class PropertyListViewModel
 {
+    public List<BuildingCardViewModel> Buildings { get; set; } = new();
+
     public List<PropertyCardViewModel> Cards { get; set; } = new();
 
     // Posibles dueños: solo los usa el superadmin
