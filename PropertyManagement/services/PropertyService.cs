@@ -17,6 +17,13 @@ public class PropertyService{
         return await _context.Properties.Include(p => p.Owner).ToListAsync();
     }
 
+    //Propiedades libres de todos los dueños, para el catálogo de clientes
+    public async Task<List<Property>> GetAvailablePropertiesAsync(){
+        return await _context.Properties.IgnoreQueryFilters()
+        .Where(p => p.State == PropertyState.AVAILABLE && p.Owner.IsActive)
+        .ToListAsync();
+    }
+
     // IDs de las propiedades con alguna renta, activa o finalizada
     public async Task<List<long>> GetPropertyIdsWithHistoryAsync(){
         return await _context.Rents.Select(r => r.IdProperty).Distinct().ToListAsync();

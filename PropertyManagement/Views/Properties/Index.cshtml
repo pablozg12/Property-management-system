@@ -34,33 +34,7 @@
                 <p class="property-owner">Dueño: @property.OwnerName</p>
             }
             <div class="property-card">
-                @if (property.Photos.Count == 0)
-                {
-                    <div class="property-photo property-no-photo">Sin foto</div>
-                }
-                else
-                {
-                    <div id="photos-@property.Id" class="carousel slide">
-                        <div class="carousel-inner">
-                            @for (var i = 0; i < property.Photos.Count; i++)
-                            {
-                                <div class="carousel-item @(i == 0 ? "active" : "")">
-                                    <img src="@property.Photos[i]" alt="Foto @(i + 1) de @property.Name" class="property-photo" />
-                                </div>
-                            }
-                        </div>
-                        @if (property.Photos.Count > 1)
-                        {
-                            <button type="button" class="carousel-control-prev" data-bs-target="#photos-@property.Id" data-bs-slide="prev" aria-label="Foto anterior">
-                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                            </button>
-                            <button type="button" class="carousel-control-next" data-bs-target="#photos-@property.Id" data-bs-slide="next" aria-label="Foto siguiente">
-                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                            </button>
-                        }
-                    </div>
-                }
-
+                <partial name="_PropertyPhotos" model="(property.Id, property.Name, property.Photos)" />
                 <div class="property-actions">
                     <button type="button" class="icon-button" title="Editar" aria-label="Editar @property.Name"
                             data-bs-toggle="modal" data-bs-target="#propertyModal"

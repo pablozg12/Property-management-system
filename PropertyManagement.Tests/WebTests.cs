@@ -332,7 +332,7 @@ public sealed class WebTests : IAsyncLifetime
         Assert.Contains("El correo ya está registrado.", await TextOf(await SignUpAsync("ana@x.y", "password1")));
         Assert.Empty(Directory.GetFiles(_idsFolder));
 
-        Assert.Equal("/", PathOf(await SignUpAsync("luis@x.y", "password1")));
+        Assert.Equal("/Catalog", PathOf(await SignUpAsync("luis@x.y", "password1")));
         Assert.Equal("/Account/Profile", PathOf(await http.GetAsync("/Account/Profile"))); // entra sin iniciar sesión otra vez
         Assert.Equal("/Account/AccessDenied", PathOf(await http.GetAsync("/Users/ListUsers")));
 
@@ -381,6 +381,32 @@ public sealed class WebTests : IAsyncLifetime
         Assert.Contains("Debe tener entre 8 y 128 caracteres.", text);
         using var context = _db.CreateContext();
         Assert.Equal(2, context.Users.Count());
+    }
+
+    [Fact]
+    public async Task ClientsOnlySeeAvailableProperties()
+    {
+        var owner = await AddAdminAsync();
+        _db.AddProperty("Libre", owner);
+        var hidden = _db.AddProperty("Oculta", owner);
+        using (var context = _db.CreateContext())
+        {
+            await new PropertyService(context).ChangePropertyStateAsync(hidden, PropertyState.NOT_AVAILABLE);
+        }
+
+        var http = await LoginAsync("ana@x.y");
+        var catalog = WebUtility.HtmlDecode(await http.GetStringAsync("/Catalog"));
+        Assert.Contains("Libre", catalog);
+        Assert.Contains("$1,000.00", catalog); // primer mes y depósito
+        Assert.DoesNotContain("Oculta", catalog);
+        Assert.DoesNotContain("Eva Ruiz", catalog); // no muestra al dueño
+
+        Assert.Equal("/Account/Login", PathOf(await _factory.CreateClient().GetAsync("/Catalog")));
+        Assert.Equal("/Account/AccessDenied", PathOf(await (await LoginAsync("admin@x.y")).GetAsync("/Catalog")));
+
+        // Al quitarle el acceso al dueño, sus propiedades dejan de ofrecerse
+        using (var context = _db.CreateContext()) await new UserService(context).SetAdminActiveAsync(owner, false, 0);
+        Assert.DoesNotContain("Libre", await http.GetStringAsync("/Catalog"));
     }
 
     [Fact]
