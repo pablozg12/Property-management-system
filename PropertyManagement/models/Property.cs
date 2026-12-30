@@ -12,6 +12,12 @@ namespace PropertyManagement.Models;
         [ForeignKey("IdOwner")]
         public UserAdmin Owner {get; set;} = null!;
 
+        // Solo los departamentos tienen edificio, y siempre es del mismo dueño
+        public long? IdBuilding {get; set;}
+
+        [ForeignKey("IdBuilding")]
+        public Building? Building {get; set;}
+
         [Required, MaxLength(100)]
         public string Name { get; set; } = string.Empty;
 
@@ -21,6 +27,13 @@ namespace PropertyManagement.Models;
         public decimal MonthlyPayment { get; set; }
 
         public string? Description { get; set; }
+
+        // Para casas y locales. Los departamentos usan la zona y la dirección de su edificio
+        [MaxLength(100)]
+        public string? Zone { get; set; }
+
+        [MaxLength(200)]
+        public string? Address { get; set; }
 
         public ICollection<string> PhotoPaths { get; set; } = new List<string>();
 

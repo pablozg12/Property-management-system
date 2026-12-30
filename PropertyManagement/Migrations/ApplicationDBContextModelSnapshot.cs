@@ -22,6 +22,44 @@ namespace PropertyManagement.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("PropertyManagement.Models.Building", b =>
+                {
+                    b.Property<long>("IdBuilding")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("IdBuilding"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("longtext");
+
+                    b.Property<long>("IdOwner")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.PrimitiveCollection<string>("PhotoPaths")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Zone")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("IdBuilding");
+
+                    b.HasIndex("IdOwner");
+
+                    b.ToTable("Buildings");
+                });
+
             modelBuilder.Entity("PropertyManagement.Models.ClientLink", b =>
                 {
                     b.Property<long>("IdClient")
@@ -110,8 +148,15 @@ namespace PropertyManagement.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("IdProperty"));
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
+
+                    b.Property<long?>("IdBuilding")
+                        .HasColumnType("bigint");
 
                     b.Property<long>("IdOwner")
                         .HasColumnType("bigint");
@@ -134,7 +179,13 @@ namespace PropertyManagement.Migrations
                     b.Property<int>("Type")
                         .HasColumnType("int");
 
+                    b.Property<string>("Zone")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
                     b.HasKey("IdProperty");
+
+                    b.HasIndex("IdBuilding");
 
                     b.HasIndex("IdOwner");
 
@@ -277,6 +328,17 @@ namespace PropertyManagement.Migrations
                     b.HasDiscriminator().HasValue("UserClient");
                 });
 
+            modelBuilder.Entity("PropertyManagement.Models.Building", b =>
+                {
+                    b.HasOne("PropertyManagement.Models.UserAdmin", "Owner")
+                        .WithMany()
+                        .HasForeignKey("IdOwner")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
+                });
+
             modelBuilder.Entity("PropertyManagement.Models.ClientLink", b =>
                 {
                     b.HasOne("PropertyManagement.Models.UserAdmin", "Admin")
@@ -320,11 +382,18 @@ namespace PropertyManagement.Migrations
 
             modelBuilder.Entity("PropertyManagement.Models.Property", b =>
                 {
+                    b.HasOne("PropertyManagement.Models.Building", "Building")
+                        .WithMany("Apartments")
+                        .HasForeignKey("IdBuilding")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PropertyManagement.Models.UserAdmin", "Owner")
                         .WithMany()
                         .HasForeignKey("IdOwner")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Building");
 
                     b.Navigation("Owner");
                 });
@@ -346,6 +415,11 @@ namespace PropertyManagement.Migrations
                     b.Navigation("Client");
 
                     b.Navigation("Property");
+                });
+
+            modelBuilder.Entity("PropertyManagement.Models.Building", b =>
+                {
+                    b.Navigation("Apartments");
                 });
 
             modelBuilder.Entity("PropertyManagement.Models.Rent", b =>

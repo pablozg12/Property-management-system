@@ -80,6 +80,10 @@ Registering a client requires photos of both sides of their INE (official ID). T
 
 Registration of properties with their monthly payment and availability. A property with registered rents cannot be deleted.
 
+### Buildings
+
+A building groups apartments and has no price: each apartment has its own price, availability and rents. Every apartment belongs to a building and to its owner, so transferring a building moves all its apartments. Apartments without a chosen building go to one named "Sin edificio". Houses and commercial spaces do not belong to a building. A building with apartments cannot be deleted.
+
 ### Rents
 
 Links a client to a property for a minimum period of 1, 3 or 6 months, chosen in the contract. A rent cannot start before today. The first payment is the first month plus a deposit; every other month, the client pays only the monthly amount. Each property can only have one active rent, and each client can only have one with each administrator. Clients marked as unavailable cannot start one. When a rent ends, the property becomes available again.
@@ -99,6 +103,7 @@ A client's debt is the sum of the monthly charges, plus any costs not covered by
 | Access and profile | Done | Done |
 | Users | Done | Done |
 | Properties | Done | Done |
+| Buildings | Done | Pending |
 | Rents | Done | Done |
 | Deposits | Done | Done |
 | Payments and debts | Done | Pending |

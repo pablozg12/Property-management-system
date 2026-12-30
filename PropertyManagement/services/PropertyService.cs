@@ -46,14 +46,16 @@ public class PropertyService{
         {
             property.IdOwner = _context.CurrentUserId;
         }
-        await EnsureOwnerExistsAsync(property.IdOwner);
+        await OwnerTransfer.EnsureOwnerExistsAsync(_context, property.IdOwner);
+        await PlaceAsync(property, property.IdBuilding, property.IdOwner);
 
         _context.Properties.Add(property);
         await _context.SaveChangesAsync();
     }
 
     // Editar una propiedad. El nuevo monto no cambia las rentas ya registradas.
-    // El superadmin también puede pasarla a otro dueño; con IdOwner 0 se conserva el actual
+    // El superadmin también puede pasarla a otro dueño; con IdOwner 0 se conserva el actual.
+    // Si se indica un edificio, manda el dueño del edificio
     public async Task<bool> UpdatePropertyAsync(Property changes){
         MoneyRules.EnsureValid(changes.MonthlyPayment);
 
@@ -71,49 +73,49 @@ public class PropertyService{
         property.Description = changes.Description;
         property.PhotoPaths = changes.PhotoPaths;
 
-        if (_context.SeesAll && changes.IdOwner != 0 && changes.IdOwner != property.IdOwner)
+        property.Zone = changes.Zone;
+        property.Address = changes.Address;
+
+        var owner = _context.SeesAll && changes.IdOwner != 0 ? changes.IdOwner : property.IdOwner;
+        if (owner != property.IdOwner)
         {
-            await TransferAsync(property, changes.IdOwner);
+            await OwnerTransfer.EnsureOwnerExistsAsync(_context, owner);
         }
+        await PlaceAsync(property, changes.IdBuilding, owner);
 
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
         return true;
     }
 
-    // Pasa la propiedad, sus rentas y sus inquilinos a otro dueño
-    private async Task TransferAsync(Property property, long newOwner)
+    // Un departamento siempre está en un edificio y es del dueño de ese edificio. Sin edificio indicado,
+    // conserva el suyo o va al edificio "Sin edificio" de su dueño. Las casas y los locales no tienen
+    private async Task PlaceAsync(Property property, long? buildingId, long ownerId)
     {
-        await EnsureOwnerExistsAsync(newOwner);
-
-        var rents = await _context.Rents.Where(r => r.IdProperty == property.IdProperty).ToListAsync();
-        var tenant = rents.FirstOrDefault(r => r.State == RentState.ACTIVE)?.IdClient;
-        if (tenant != null && await _context.Rents.AnyAsync(r =>
-            r.IdClient == tenant && r.State == RentState.ACTIVE && r.Property.IdOwner == newOwner))
+        if (property.Type != PropertyType.APARTMENT)
         {
-            throw new InvalidOperationException("El inquilino ya tiene una renta activa con el nuevo dueño.");
+            property.IdBuilding = null;
+        }
+        else if (buildingId != null)
+        {
+            var building = await _context.Buildings.FirstOrDefaultAsync(b => b.IdBuilding == buildingId)
+                ?? throw new InvalidOperationException("El edificio no existe.");
+            property.IdBuilding = building.IdBuilding;
+            ownerId = building.IdOwner;
+        }
+        else if (property.IdBuilding == null || ownerId != property.IdOwner)
+        {
+            property.Building = await _context.Buildings.FirstOrDefaultAsync(b => b.IdOwner == ownerId && b.Name == Building.DefaultName)
+                ?? new Building { IdOwner = ownerId, Name = Building.DefaultName };
         }
 
-        foreach (var clientId in rents.Select(r => r.IdClient).Distinct())
+        if (property.IdProperty == 0)
         {
-            await ClientLinks.AddAsync(_context, clientId, newOwner);
-
-            // El dueño anterior deja de verlo si no le renta nada más
-            if (!await _context.Rents.AnyAsync(r => r.IdClient == clientId
-                && r.IdProperty != property.IdProperty && r.Property.IdOwner == property.IdOwner))
-            {
-                await _context.ClientLinks.Where(l => l.IdClient == clientId && l.IdAdmin == property.IdOwner).ExecuteDeleteAsync();
-            }
+            property.IdOwner = ownerId;
         }
-
-        property.IdOwner = newOwner;
-    }
-
-    private async Task EnsureOwnerExistsAsync(long id)
-    {
-        if (!await _context.Admins.AnyAsync(a => a.IdUser == id))
+        else if (ownerId != property.IdOwner)
         {
-            throw new InvalidOperationException("Elige un dueño válido.");
+            await OwnerTransfer.MoveAsync(_context, [property], ownerId);
         }
     }
 
