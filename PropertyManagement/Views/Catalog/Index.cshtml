@@ -1,0 +1,31 @@
+@model List<PropertyManagement.ViewModels.CatalogItemViewModel>
+@using static PropertyManagement.ViewModels.RentDetailsViewModel
+
+@{
+    ViewData["Title"] = "Propiedades disponibles";
+}
+
+<div class="properties-header">
+    <h1>Propiedades disponibles</h1>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p>Por ahora no hay propiedades disponibles.</p>
+}
+
+<div class="properties-grid">
+    @foreach (var item in Model)
+    {
+        <article>
+            <h2>@item.Name</h2>
+            <div class="property-card">
+                <partial name="_PropertyPhotos" model="(item.Id, item.Name, item.Photos)" />
+                <p class="catalog-price">@Money(item.MonthlyPayment) <span>al mes</span></p>
+                <p><strong>@Html.DisplayFor(m => item.Type)</strong></p>
+                <p class="summary-text">@item.Description</p>
+                <p class="catalog-first">Al entrar pagas @Money(item.FirstPayment): el primer mes y un depósito.</p>
+            </div>
+        </article>
+    }
+</div>

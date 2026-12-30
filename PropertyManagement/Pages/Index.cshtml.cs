@@ -13,6 +13,6 @@ public class IndexModel : PageModel
             return RedirectToAction("ListUsers", "Users");
         }
 
-        return Page();
+        return RedirectToAction("Index","Catalog");
     }
 }

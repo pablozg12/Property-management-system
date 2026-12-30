@@ -332,7 +332,7 @@ public sealed class WebTests : IAsyncLifetime
         Assert.Contains("El correo ya está registrado.", await TextOf(await SignUpAsync("ana@x.y", "password1")));
         Assert.Empty(Directory.GetFiles(_idsFolder));
 
-        Assert.Equal("/", PathOf(await SignUpAsync("luis@x.y", "password1")));
+        Assert.Equal("/Catalog", PathOf(await SignUpAsync("luis@x.y", "password1")));
         Assert.Equal("/Account/Profile", PathOf(await http.GetAsync("/Account/Profile"))); // entra sin iniciar sesión otra vez
         Assert.Equal("/Account/AccessDenied", PathOf(await http.GetAsync("/Users/ListUsers")));
 
