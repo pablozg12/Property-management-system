@@ -16,11 +16,12 @@
     }
     <div><dt>Zona</dt><dd>@(Model.Zone ?? "Sin zona")</dd></div>
     <div><dt>Dirección</dt><dd>@(Model.Address ?? "Sin dirección")</dd></div>
-    @if (Model.Description != null)
+</dl>
+
+@if (Model.Description != null)
     {
         <p class="summary-text">@Model.Description</p>
     }
-</dl>
 
 <h2 class="rents-subtitle">Departamentos</h2>
 
