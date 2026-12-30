@@ -4,13 +4,15 @@ using PropertyManagement.Models;
 using PropertyManagement.Services;
 using PropertyManagement.ViewModels;
 
+namespace PropertyManagement.Controllers;
+
 [Authorize(Roles = Roles.Admin)]
-public class PropertiesController : Controller{
+public class BuildingsController : Controller{
 
     private readonly PropertyService _propertyService;
     private readonly BuildingService _buildingService;
 
-    public PropertiesController(PropertyService propertyService, BuildingService buildingService)
+    public BuildingsController(PropertyService propertyService, BuildingService buildingService)
     {
         _propertyService = propertyService;
         _buildingService = buildingService;
