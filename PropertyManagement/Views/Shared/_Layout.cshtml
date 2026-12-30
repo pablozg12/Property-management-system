@@ -55,7 +55,7 @@
             <div class="offcanvas offcanvas-end side-menu" tabindex="-1" id="sideMenu" aria-label="Menú de administración" data-bs-scroll="true">
                 <nav>
                     <a class="side-menu-item @(section == "Rents" ? "active" : "")" asp-controller="Rents" asp-action="Index">Administrar rentas</a>
-                    <a class="side-menu-item @(section == "Properties" ? "active" : "")" asp-controller="Properties" asp-action="Index">Administrar propiedades</a>
+                    <a class="side-menu-item @(section is "Properties" or "Buildings" ? "active" : "")" asp-controller="Properties" asp-action="Index">Administrar propiedades</a>
                     <a class="side-menu-item @(section == "Users" ? "active" : "")" asp-controller="Users" asp-action="ListUsers">Administrar clientes</a>
                     @if (User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin))
                     {
