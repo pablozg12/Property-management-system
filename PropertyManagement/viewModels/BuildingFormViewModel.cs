@@ -9,6 +9,7 @@ public class BuildingFormViewModel
 
     [Required(ErrorMessage = "El nombre es obligatorio.")]
     [StringLength(100, ErrorMessage = "El nombre no puede superar los 100 caracteres.")]
+    [Display(Name = "Nombre")]
     public string Name { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Escribe la zona o colonia.")]
@@ -23,8 +24,10 @@ public class BuildingFormViewModel
     [StringLength(1000, ErrorMessage = "La descripción no puede superar los 1000 caracteres.")]
     public string? Description { get; set; } = string.Empty;
 
+    [Display(Name = "Dueño")]
     public long? IdOwner { get; set; }
 
+    [Display(Name = "Agregar fotos")]
     public List<IFormFile> Photos { get; set; } = new();
 
     public List<string> RemovedPhotos { get; set; } = new();

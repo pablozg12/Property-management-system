@@ -26,7 +26,6 @@ public class BuildingsController : Controller{
 
     // GET: /Buildings/Details/5
     [HttpGet]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Details(long id)
     {
         var building = await _buildingService.GetBuildingByIdAsync(id);
@@ -65,7 +64,6 @@ public class BuildingsController : Controller{
 
     // GET: /Buildings/Create
     [HttpGet]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create()
     {
         var form = new BuildingFormViewModel
@@ -75,8 +73,7 @@ public class BuildingsController : Controller{
         return await ShowFormAsync(form, []);
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
+    [HttpGet]
     public async Task<IActionResult> Edit(long id)
     {
         var building = await _buildingService.GetBuildingByIdAsync(id);

@@ -400,6 +400,40 @@ public sealed class WebTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AdminsAddAndEditTheirOwnBuildings()
+    {
+        var owner = await AddAdminAsync();
+        var http = await LoginAsync("gestor@x.y");
+        (string, string)[] Fields(string name, string id = "") =>
+            [("Id", id), ("Name", name), ("Zone", "Centro"), ("Address", "Calle 5"), ("Description", "D"), ("IdOwner", "1")]; // el dueño se ignora: no es superadmin
+
+        Assert.Contains("El nombre es obligatorio.", await TextOf(await UploadAsync(http, "/Buildings/Create", "/Buildings/Save", Fields(""))));
+
+        var added = await UploadAsync(http, "/Buildings/Create", "/Buildings/Save", Fields("Casa Blanca"), ("Photos", Png));
+        Building building;
+        using (var context = _db.CreateContext()) building = context.Buildings.Single();
+        Assert.Equal($"/Buildings/Details/{building.IdBuilding}", PathOf(added));
+        Assert.Equal(("Casa Blanca", "Centro", owner), (building.Name, building.Zone, building.IdOwner));
+
+        // Una foto falsa no guarda nada; al quitar la foto también se borra del servidor
+        var edit = $"/Buildings/Edit/{building.IdBuilding}";
+        var id = building.IdBuilding.ToString();
+        Assert.Contains("La foto debe ser JPG, PNG o WebP.", await TextOf(await UploadAsync(http, edit, "/Buildings/Save", Fields("X", id), ("Photos", "no es una foto"u8.ToArray()))));
+        Assert.Single(Directory.GetFiles(_photosFolder));
+        await UploadAsync(http, edit, "/Buildings/Save", [.. Fields("Casa Azul", id), ("RemovedPhotos", building.PhotoPaths.Single())]);
+        using (var context = _db.CreateContext()) building = context.Buildings.Single();
+        Assert.Equal("Casa Azul", building.Name);
+        Assert.Empty(building.PhotoPaths);
+        Assert.Empty(Directory.GetFiles(_photosFolder));
+
+        // Otro administrador no lo puede abrir ni guardar
+        await AddAdminAsync("otro@x.y");
+        var other = await LoginAsync("otro@x.y");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(edit)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await UploadAsync(other, "/Buildings/Create", "/Buildings/Save", Fields("Robado", id))).StatusCode);
+    }
+
+    [Fact]
     public async Task InvalidFormsShowErrorsAndSaveNothing()
     {
         var http = await LoginAsync("admin@x.y");
