@@ -37,7 +37,7 @@ public sealed class TestDatabase : IDisposable
     public long AddProperty(string name = "Casa", long? owner = null)
     {
         using var context = CreateContext();
-        var property = new Property { Name = name, Description = "Centro", MonthlyPayment = 500, IdOwner = owner ?? FirstAdmin(context) };
+        var property = new Property { Type = PropertyType.HOUSE, Name = name, Description = "Centro", MonthlyPayment = 500, IdOwner = owner ?? FirstAdmin(context) };
         context.Properties.Add(property);
         context.SaveChanges();
         return property.IdProperty;

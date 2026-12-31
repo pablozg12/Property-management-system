@@ -20,7 +20,7 @@
         <article>
             <h2>@item.Name</h2>
             <div class="property-card">
-                <partial name="_PropertyPhotos" model="(item.Id, item.Name, item.Photos)" />
+                <partial name="_PropertyPhotos" model="(item.Id.ToString(), item.Name, item.Photos)" />
                 <p class="catalog-price">@Money(item.MonthlyPayment) <span>al mes</span></p>
                 <p><strong>@Html.DisplayFor(m => item.Type)</strong></p>
                 <p class="summary-text">@item.Description</p>

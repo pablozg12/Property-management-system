@@ -36,11 +36,7 @@ public class PropertyService{
 
     // Registrar una propiedad. Solo el superadmin puede elegir a otro dueño
     public async Task AddPropertyAsync(Property property){
-        if(string.IsNullOrWhiteSpace(property.Name) || string.IsNullOrWhiteSpace(property.Description)){
-            throw new InvalidOperationException("El nombre y la descripción son obligatorios.");
-        }
-
-        MoneyRules.EnsureValid(property.MonthlyPayment);
+        EnsureComplete(property);
 
         if (!_context.SeesAll || property.IdOwner == 0)
         {
@@ -51,6 +47,16 @@ public class PropertyService{
 
         _context.Properties.Add(property);
         await _context.SaveChangesAsync();
+    }
+
+    public static void EnsureComplete(Property property)
+    {
+        if (string.IsNullOrWhiteSpace(property.Name) || string.IsNullOrWhiteSpace(property.Description))
+        {
+            throw new InvalidOperationException("El nombre y la descripción son obligatorios.");
+        }
+
+        MoneyRules.EnsureValid(property.MonthlyPayment);
     }
 
     // Editar una propiedad. El nuevo monto no cambia las rentas ya registradas.

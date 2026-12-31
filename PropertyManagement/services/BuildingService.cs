@@ -22,7 +22,7 @@ public class BuildingService{
         return await _context.Buildings.Include(b => b.Owner).Include(b => b.Apartments).FirstOrDefaultAsync(b => b.IdBuilding == id);
     }
 
-    // Registrar un edificio. Solo el superadmin puede elegir a otro dueño
+    // Registrar un edificio, con los departamentos que traiga. Solo el superadmin puede elegir a otro dueño
     public async Task AddBuildingAsync(Building building){
         EnsureHasName(building);
 
@@ -32,12 +32,18 @@ public class BuildingService{
         }
         await OwnerTransfer.EnsureOwnerExistsAsync(_context, building.IdOwner);
 
+        foreach (var apartment in building.Apartments)
+        {
+            PrepareNewApartment(apartment, building.IdOwner);
+        }
+
         _context.Buildings.Add(building);
         await _context.SaveChangesAsync();
     }
 
     // Editar un edificio. El superadmin también puede pasarlo a otro dueño, con todos sus departamentos;
-    // con IdOwner 0 se conserva el actual
+    // con IdOwner 0 se conserva el actual. En changes.Apartments, los que tienen Id se editan y los demás
+    // se agregan; los que no aparecen se quedan como están
     public async Task<bool> UpdateBuildingAsync(Building changes){
         EnsureHasName(changes);
 
@@ -62,6 +68,23 @@ public class BuildingService{
             building.IdOwner = changes.IdOwner;
         }
 
+        foreach (var apartment in changes.Apartments)
+        {
+            if (apartment.IdProperty == 0)
+            {
+                PrepareNewApartment(apartment, building.IdOwner);
+                building.Apartments.Add(apartment);
+                continue;
+            }
+
+            PropertyService.EnsureComplete(apartment);
+            var current = building.Apartments.FirstOrDefault(a => a.IdProperty == apartment.IdProperty)
+                ?? throw new InvalidOperationException("Uno de los departamentos ya no está en este edificio.");
+            current.Name = apartment.Name;
+            current.MonthlyPayment = apartment.MonthlyPayment;
+            current.Description = apartment.Description;
+        }
+
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
         return true;
@@ -78,6 +101,13 @@ public class BuildingService{
         _context.Buildings.Remove(building);
         await _context.SaveChangesAsync();
         return true;
+    }
+
+    private static void PrepareNewApartment(Property apartment, long ownerId)
+    {
+        PropertyService.EnsureComplete(apartment);
+        apartment.Type = PropertyType.APARTMENT;
+        apartment.IdOwner = ownerId;
     }
 
     private static void EnsureHasName(Building building)

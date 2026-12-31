@@ -1,0 +1,182 @@
+@model PropertyManagement.ViewModels.PropertyFormViewModel
+@using PropertyManagement.Models
+
+@{
+    var isNew = Model.Id == null;
+    ViewData["Title"] = isNew ? "Agregar propiedad" : Model.IsBuilding ? "Editar edificio" : Model.IsApartment ? "Editar departamento" : "Editar propiedad";
+    var isSuperAdmin = User.IsInRole(Roles.SuperAdmin);
+
+    // Un edificio no tiene precio; un departamento sí
+    var priceTypes = Model.IsApartment ? $"{(int)PropertyType.APARTMENT}" : $"{(int)PropertyType.HOUSE} {(int)PropertyType.COMMERCIAL}";
+}
+
+<form asp-action="Save" method="post" enctype="multipart/form-data" class="page-form" id="propertyForm">
+    <div class="properties-header">
+        <h1>@ViewData["Title"]</h1>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="property-form-errors"></div>
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="IsBuilding" />
+
+    <div class="page-form-columns">
+        <div>
+            <fieldset class="form-section">
+                <legend>Datos generales</legend>
+                @if (Model.IsBuilding || Model.IsApartment)
+                {
+                    <input type="hidden" id="Type" name="Type" value="@((int)PropertyType.APARTMENT)" />
+                }
+                else
+                {
+                    <div>
+                        <label asp-for="Type"></label>
+                        <select asp-for="Type" required>
+                            @if (isNew)
+                            {
+                                <option value="">Elegir</option>
+                                <option value="@((int)PropertyType.APARTMENT)">Departamento</option>
+                            }
+                            <option value="@((int)PropertyType.HOUSE)">Casa</option>
+                            <option value="@((int)PropertyType.COMMERCIAL)">Local</option>
+                        </select>
+                        <span asp-validation-for="Type"></span>
+                        <p class="form-hint" data-types="@((int)PropertyType.APARTMENT)" hidden>Escribe los datos del edificio. Más abajo agregas sus departamentos, cada uno con su precio.</p>
+                    </div>
+                }
+                <div>
+                    <label asp-for="Name"></label>
+                    <input asp-for="Name" maxlength="100" required />
+                    <span asp-validation-for="Name"></span>
+                </div>
+                <div>
+                    <label asp-for="Description"></label>
+                    <textarea asp-for="Description" rows="4" maxlength="1000" required></textarea>
+                    <span asp-validation-for="Description"></span>
+                </div>
+                @if (!Model.IsBuilding)
+                {
+                    <div data-types="@priceTypes">
+                        <label asp-for="MonthlyPayment"></label>
+                        <input asp-for="MonthlyPayment" type="number" min="0.01" max="99999999.99" step="0.01" required />
+                        <span asp-validation-for="MonthlyPayment"></span>
+                    </div>
+                }
+                @if (Model.IsApartment)
+                {
+                    <div>
+                        <label asp-for="IdBuilding"></label>
+                        <select asp-for="IdBuilding" required>
+                            @foreach (var building in Model.Buildings)
+                            {
+                                <option value="@building.Id">@building.Name</option>
+                            }
+                        </select>
+                    </div>
+                }
+                else if (isSuperAdmin)
+                {
+                    <div>
+                        <label asp-for="IdOwner"></label>
+                        <select asp-for="IdOwner">
+                            @foreach (var owner in Model.Owners)
+                            {
+                                <option value="@owner.Id">@owner.Name</option>
+                            }
+                        </select>
+                    </div>
+                }
+            </fieldset>
+
+            @if (!Model.IsApartment)
+            {
+                <fieldset class="form-section">
+                    <legend>Ubicación</legend>
+                    <div>
+                        <label asp-for="Zone"></label>
+                        <input asp-for="Zone" maxlength="100" required />
+                        <span asp-validation-for="Zone"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Address"></label>
+                        <input asp-for="Address" maxlength="200" required />
+                        <span asp-validation-for="Address"></span>
+                    </div>
+                </fieldset>
+            }
+        </div>
+
+        <fieldset class="form-section">
+            <legend>Fotos</legend>
+            <label class="photo-drop">
+                <strong>Elegir fotos</strong>
+                <span>JPG, PNG o WebP. Hasta 6 fotos de 5 MB.</span>
+                <input asp-for="Photos" multiple accept="image/jpeg,image/png,image/webp" class="visually-hidden" />
+            </label>
+
+            <div id="newPhotos" class="photo-list"></div>
+
+            @if (Model.CurrentPhotos.Count > 0)
+            {
+                <p class="form-hint">Fotos guardadas</p>
+                <div class="photo-list">
+                    @foreach (var photo in Model.CurrentPhotos)
+                    {
+                        <label>
+                            <img src="@photo" alt="Foto de @Model.Name" />
+                            <input type="checkbox" name="RemovedPhotos" value="@photo" checked="@Model.RemovedPhotos.Contains(photo)" /> Quitar
+                        </label>
+                    }
+                </div>
+            }
+        </fieldset>
+    </div>
+
+    @if (isNew || Model.IsBuilding)
+    {
+        <fieldset class="form-section" id="apartmentsSection" data-types="@((int)PropertyType.APARTMENT)">
+            <legend>Departamentos</legend>
+            <div id="apartments">
+                @for (var i = 0; i < Model.Apartments.Count; i++)
+                {
+                    <partial name="_ApartmentRow" model="(i, Model.Apartments[i])" />
+                }
+            </div>
+            <button type="button" id="addApartment" class="add-button">Agregar departamento</button>
+        </fieldset>
+
+        <template id="apartmentTemplate">
+            <partial name="_ApartmentRow" model="(0, new PropertyManagement.ViewModels.ApartmentFormViewModel())" />
+        </template>
+    }
+
+    @if (!isNew && isSuperAdmin && Model.DeleteProblem != null)
+    {
+        <p class="history-note">@Model.DeleteProblem</p>
+    }
+
+    <div class="page-form-buttons">
+        @if (!isNew && isSuperAdmin && Model.DeleteProblem == null)
+        {
+            <button type="submit" form="deletePropertyForm" class="delete-page-button">Eliminar</button>
+        }
+        @if (Model.IsBuilding || Model.IsApartment)
+        {
+            <a asp-controller="Buildings" asp-action="Details" asp-route-id="@(Model.IsBuilding ? Model.Id : Model.IdBuilding)" class="add-button">Cancelar</a>
+        }
+        else
+        {
+            <a asp-action="Index" class="add-button">Cancelar</a>
+        }
+        <button type="submit" class="save-page-button">Guardar</button>
+    </div>
+</form>
+
+@if (!isNew && isSuperAdmin && Model.DeleteProblem == null)
+{
+    <form asp-action="@(Model.IsBuilding ? "DeleteBuilding" : "Delete")" asp-route-id="@Model.Id" method="post" id="deletePropertyForm" data-name="@Model.Name"></form>
+}
+
+@section Scripts {
+    <script src="~/js/property-form.js" asp-append-version="true"></script>
+}

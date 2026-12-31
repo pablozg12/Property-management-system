@@ -6,6 +6,7 @@ using PropertyManagement.ViewModels;
 
 namespace PropertyManagement.Controllers;
 
+// Página de un edificio con sus departamentos. Se agregan y editan en PropertiesController
 [Authorize(Roles = Roles.Admin)]
 public class BuildingsController : Controller{
 
@@ -19,6 +20,7 @@ public class BuildingsController : Controller{
     }
 
     // GET: /Buildings/Details/5
+    [HttpGet]
     public async Task<IActionResult> Details(long id)
     {
         var building = await _buildingService.GetBuildingByIdAsync(id);
@@ -30,14 +32,18 @@ public class BuildingsController : Controller{
 
         return View(new BuildingDetailsViewModel
         {
+            Id = building.IdBuilding,
             Name = building.Name,
             Zone = building.Zone,
             Address = building.Address,
             Description = building.Description,
             OwnerName = building.Owner.FullName,
             Apartments = building.Apartments.OrderBy(a => a.Name).Select(a => new ApartmentRowViewModel{
+                Id = a.IdProperty,
                 Name = a.Name,
                 MonthlyPayment = a.MonthlyPayment,
+                IsAvailable = a.State == PropertyState.AVAILABLE,
+                HasActiveRent = rentedIds.Contains(a.IdProperty),
                 Status = rentedIds.Contains(a.IdProperty) ? "Rentado" : a.State == PropertyState.AVAILABLE ? "Disponible" : "No disponible"
             }).ToList()
         });
