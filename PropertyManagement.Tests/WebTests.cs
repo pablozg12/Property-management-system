@@ -209,10 +209,10 @@ public sealed class WebTests : IAsyncLifetime
         var html = await http.GetStringAsync("/Users/ListUsers");
         Assert.DoesNotContain("href=\"/Admins\"", html);
         Assert.DoesNotContain("Eliminar", html);
-        Assert.DoesNotContain("deletePropertyForm", await http.GetStringAsync("/Properties"));
 
         Assert.Equal("/Account/AccessDenied", PathOf(await http.GetAsync("/Admins")));
-        var property = _db.AddProperty();
+        var property = _db.AddProperty("Casa", _db.CreateContext().Admins.Single(a => !a.IsSuperAdmin).IdUser);
+        Assert.DoesNotContain("deletePropertyForm", await http.GetStringAsync($"/Properties/Edit/{property}"));
         var client = _db.AddClient("libre@x.y");
         foreach (var (action, id) in new[] { ("/Users/Delete", client), ("/Properties/Delete", property), ("/Admins/ChangeAccess", client) })
         {
@@ -252,8 +252,8 @@ public sealed class WebTests : IAsyncLifetime
         await SubmitAsync(http, "/Rents", "/Rents/Cancel", ("id", rent.IdRent.ToString()));
 
         // Aunque se envíe otro dueño en el formulario, la propiedad sigue siendo suya
-        await SubmitAsync(http, "/Properties", "/Properties/Save", ("Form.Id", own.ToString()), ("Form.Name", "Propia 2"), ("Form.Type", "1"),
-            ("Form.MonthlyPayment", "600"), ("Form.Description", "D"), ("Form.IdOwner", "1"));
+        await SubmitAsync(http, "/Properties", "/Properties/Save", ("Id", own.ToString()), ("Name", "Propia 2"), ("Type", "1"), ("Zone", "Centro"), ("Address", "Calle 5"),
+            ("MonthlyPayment", "600"), ("Description", "D"), ("IdOwner", "1"));
         using var after = _db.CreateContext();
         Assert.Equal(RentState.ACTIVE, after.Rents.Single().State);
         Assert.Equal(("Propia 2", id), after.Properties.Where(p => p.IdProperty == own).AsEnumerable().Select(p => (p.Name, p.IdOwner)).Single());
@@ -389,7 +389,7 @@ public sealed class WebTests : IAsyncLifetime
         var http = await LoginAsync("gestor@x.y");
         var list = WebUtility.HtmlDecode(await http.GetStringAsync("/Properties"));
         Assert.Contains("Casa Blanca", list);
-        Assert.Contains("1 de 1 disponibles", list);
+        Assert.Contains("1 de 1 departamentos disponibles", list);
         Assert.DoesNotContain("Ajeno", list);
 
         var details = WebUtility.HtmlDecode(await http.GetStringAsync($"/Buildings/Details/{own}"));
@@ -404,33 +404,92 @@ public sealed class WebTests : IAsyncLifetime
     {
         var owner = await AddAdminAsync();
         var http = await LoginAsync("gestor@x.y");
-        (string, string)[] Fields(string name, string id = "") =>
-            [("Id", id), ("Name", name), ("Zone", "Centro"), ("Address", "Calle 5"), ("Description", "D"), ("IdOwner", "1")]; // el dueño se ignora: no es superadmin
+        (string, string)[] Fields(string name, string id = "", params (string, string)[] extra) =>
+            [("Id", id), ("IsBuilding", id == "" ? "false" : "true"), ("Type", "0"), ("Name", name), ("Zone", "Centro"), ("Address", "Calle 5"),
+             ("Description", "D"), ("IdOwner", "1"), .. extra]; // el dueño se ignora: no es superadmin
+        static (string, string)[] Apartment(int i, string name, string payment, long? id = null) =>
+            [($"Apartments[{i}].Id", id.ToString() ?? ""), ($"Apartments[{i}].Name", name), ($"Apartments[{i}].MonthlyPayment", payment), ($"Apartments[{i}].Description", "D")];
+        Building Load()
+        {
+            using var context = _db.CreateContext();
+            return context.Buildings.Include(b => b.Apartments).Single();
+        }
 
-        Assert.Contains("El nombre es obligatorio.", await TextOf(await UploadAsync(http, "/Buildings/Create", "/Buildings/Save", Fields(""))));
+        Assert.Contains("El nombre es obligatorio.", await TextOf(await UploadAsync(http, "/Properties/Create", "/Properties/Save", Fields(""))));
+        Assert.Contains("El monto debe ser mayor que cero.", await TextOf(await UploadAsync(http, "/Properties/Create", "/Properties/Save", Fields("X", "", Apartment(0, "1", "0")))));
 
-        var added = await UploadAsync(http, "/Buildings/Create", "/Buildings/Save", Fields("Casa Blanca"), ("Photos", Png));
-        Building building;
-        using (var context = _db.CreateContext()) building = context.Buildings.Single();
+        // El edificio se registra junto con sus departamentos
+        var added = await UploadAsync(http, "/Properties/Create", "/Properties/Save",
+            Fields("Casa Blanca", "", [.. Apartment(0, "Departamento 1", "4000"), .. Apartment(1, "Departamento 2", "4500.50")]), ("Photos", Png));
+        var building = Load();
         Assert.Equal($"/Buildings/Details/{building.IdBuilding}", PathOf(added));
         Assert.Equal(("Casa Blanca", "Centro", owner), (building.Name, building.Zone, building.IdOwner));
+        Assert.Equal([("Departamento 1", 4000m), ("Departamento 2", 4500.50m)], building.Apartments.OrderBy(a => a.Name).Select(a => (a.Name, a.MonthlyPayment)));
+        Assert.All(building.Apartments, a => Assert.Equal((owner, PropertyType.APARTMENT), (a.IdOwner, a.Type)));
 
-        // Una foto falsa no guarda nada; al quitar la foto también se borra del servidor
-        var edit = $"/Buildings/Edit/{building.IdBuilding}";
+        // En la lista general sale el edificio, no sus departamentos
+        var list = await http.GetStringAsync("/Properties");
+        Assert.Contains("Casa Blanca", list);
+        Assert.DoesNotContain("Departamento 1", list);
+
+        // Al editar se cambia uno, se agrega otro y el que no se envía se conserva
+        var edit = $"/Properties/EditBuilding/{building.IdBuilding}";
         var id = building.IdBuilding.ToString();
-        Assert.Contains("La foto debe ser JPG, PNG o WebP.", await TextOf(await UploadAsync(http, edit, "/Buildings/Save", Fields("X", id), ("Photos", "no es una foto"u8.ToArray()))));
+        var first = building.Apartments.Single(a => a.Name == "Departamento 1").IdProperty;
+        Assert.Contains("La foto debe ser JPG, PNG o WebP.", await TextOf(await UploadAsync(http, edit, "/Properties/Save", Fields("X", id), ("Photos", "no es una foto"u8.ToArray()))));
         Assert.Single(Directory.GetFiles(_photosFolder));
-        await UploadAsync(http, edit, "/Buildings/Save", [.. Fields("Casa Azul", id), ("RemovedPhotos", building.PhotoPaths.Single())]);
-        using (var context = _db.CreateContext()) building = context.Buildings.Single();
+        await UploadAsync(http, edit, "/Properties/Save",
+            Fields("Casa Azul", id, [("RemovedPhotos", building.PhotoPaths.Single()), .. Apartment(0, "Departamento 1A", "4100", first), .. Apartment(1, "Departamento 3", "5000")]));
+        building = Load();
         Assert.Equal("Casa Azul", building.Name);
         Assert.Empty(building.PhotoPaths);
         Assert.Empty(Directory.GetFiles(_photosFolder));
+        Assert.Equal(["Departamento 1A", "Departamento 2", "Departamento 3"], building.Apartments.Select(a => a.Name).Order());
+
+        // No se puede editar un departamento de otro edificio desde este
+        var foreign = _db.AddProperty("Ajena");
+        Assert.Contains("ya no está en este edificio", await TextOf(await UploadAsync(http, edit, "/Properties/Save", Fields("Casa Azul", id, Apartment(0, "Robado", "1", foreign)))));
 
         // Otro administrador no lo puede abrir ni guardar
         await AddAdminAsync("otro@x.y");
         var other = await LoginAsync("otro@x.y");
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(edit)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await UploadAsync(other, "/Buildings/Create", "/Buildings/Save", Fields("Robado", id))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/Properties/Edit/{first}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await UploadAsync(other, "/Properties/Create", "/Properties/Save", Fields("Robado", id))).StatusCode);
+    }
+
+    [Fact]
+    public async Task ApartmentsAreManagedFromTheirBuilding()
+    {
+        long first, second, apartment;
+        using (var context = _db.CreateContext())
+        {
+            var service = new BuildingService(context);
+            var owner = context.Admins.Single().IdUser;
+            var full = new Building { Name = "Uno", IdOwner = owner, Apartments = [new Property { Name = "Departamento 1", Description = "D", MonthlyPayment = 500 }] };
+            var empty = new Building { Name = "Dos", IdOwner = owner };
+            await service.AddBuildingAsync(full);
+            await service.AddBuildingAsync(empty);
+            (first, second, apartment) = (full.IdBuilding, empty.IdBuilding, full.Apartments.Single().IdProperty);
+        }
+        var http = await LoginAsync("admin@x.y");
+
+        var changed = await SubmitAsync(http, $"/Buildings/Details/{first}", $"/Properties/ChangeState/{apartment}", ("available", "false"));
+        Assert.Equal($"/Buildings/Details/{first}", PathOf(changed)); // vuelve al edificio
+        Assert.Equal(PropertyState.NOT_AVAILABLE, _db.StateOf(apartment));
+
+        // Moverlo a otro edificio; no se puede convertir en casa
+        (string, string)[] Fields(string type) =>
+            [("Id", apartment.ToString()), ("Type", type), ("Name", "Departamento 1"), ("Description", "D"), ("MonthlyPayment", "600"), ("IdBuilding", second.ToString()), ("Zone", "Z"), ("Address", "A")];
+        Assert.Contains("no se puede convertir", await TextOf(await SubmitAsync(http, $"/Properties/Edit/{apartment}", "/Properties/Save", Fields("1"))));
+        Assert.Equal($"/Buildings/Details/{second}", PathOf(await SubmitAsync(http, $"/Properties/Edit/{apartment}", "/Properties/Save", Fields("0"))));
+
+        // Solo se elimina el edificio que quedó vacío
+        await SubmitAsync(http, "/Properties", "/Properties/DeleteBuilding", ("id", first.ToString()));
+        Assert.Contains("tiene departamentos", await TextOf(await SubmitAsync(http, "/Properties", "/Properties/DeleteBuilding", ("id", second.ToString()))));
+        using var after = _db.CreateContext();
+        Assert.Equal(second, after.Buildings.Single().IdBuilding);
+        Assert.Equal((second, 600m), after.Properties.AsEnumerable().Select(p => (p.IdBuilding!.Value, p.MonthlyPayment)).Single());
     }
 
     [Fact]
@@ -640,14 +699,16 @@ public sealed class WebTests : IAsyncLifetime
             var form = new MultipartFormDataContent
             {
                 { new StringContent(Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value), "__RequestVerificationToken" },
-                { new StringContent(id.ToString()), "Form.Id" },
-                { new StringContent("Casa"), "Form.Name" },
-                { new StringContent("1"), "Form.Type" },
-                { new StringContent("500"), "Form.MonthlyPayment" },
-                { new StringContent("Centro"), "Form.Description" }
+                { new StringContent(id.ToString()), "Id" },
+                { new StringContent("Casa"), "Name" },
+                { new StringContent("1"), "Type" },
+                { new StringContent("500"), "MonthlyPayment" },
+                { new StringContent("Centro"), "Description" },
+                { new StringContent("Centro"), "Zone" },
+                { new StringContent("Calle 5"), "Address" }
             };
-            foreach (var path in removed) form.Add(new StringContent(path), "Form.RemovedPhotos");
-            for (var i = 0; i < newPhotos; i++) form.Add(new ByteArrayContent(png), "Form.Photos", "foto.png");
+            foreach (var path in removed) form.Add(new StringContent(path), "RemovedPhotos");
+            for (var i = 0; i < newPhotos; i++) form.Add(new ByteArrayContent(png), "Photos", "foto.png");
             (await http.PostAsync("/Properties/Save", form)).EnsureSuccessStatusCode();
 
             using var context = _db.CreateContext();
@@ -670,7 +731,7 @@ public sealed class WebTests : IAsyncLifetime
     {
         var http = await LoginAsync("admin@x.y");
         (string, string)[] Fields(string name, string payment, string id = "") =>
-            [("Form.Id", id), ("Form.Name", name), ("Form.Type", "1"), ("Form.MonthlyPayment", payment), ("Form.Description", "Con jardín")];
+            [("Id", id), ("Name", name), ("Type", "1"), ("MonthlyPayment", payment), ("Description", "Con jardín"), ("Zone", "Centro"), ("Address", "Calle 5")];
 
         var invalid = await SubmitAsync(http, "/Properties", "/Properties/Save", Fields("Casa E", "0"));
         Assert.Contains("El monto debe ser mayor que cero.", await TextOf(invalid));

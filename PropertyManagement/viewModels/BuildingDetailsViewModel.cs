@@ -15,6 +15,9 @@ public class BuildingDetailsViewModel
 
 public class ApartmentRowViewModel
 {
+    public long Id { get; set; }
+    public bool IsAvailable { get; set; }
+    public bool HasActiveRent { get; set; }
     public string Name { get; set; } = string.Empty;
     public decimal MonthlyPayment { get; set; }
     public string Status { get; set; } = string.Empty;

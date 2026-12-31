@@ -255,13 +255,6 @@ a.side-menu-item:focus-visible,
   padding: 1.25rem 2rem 1.5rem;
 }
 
-.property-form-top {
-  display: grid;
-  grid-template-columns: 2fr 3fr;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
 .property-form-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -274,7 +267,6 @@ a.side-menu-item:focus-visible,
     padding: 1rem;
   }
 
-  .property-form-top,
   .property-form-fields {
     grid-template-columns: 1fr;
   }
@@ -293,38 +285,9 @@ a.side-menu-item:focus-visible,
 
 .property-form input:focus-visible,
 .property-form select:focus-visible,
-.property-form textarea:focus-visible,
-.photo-picker:focus-within {
+.property-form textarea:focus-visible {
   outline: 2px solid var(--color-principal);
   outline-offset: 1px;
-}
-
-.photo-picker {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-  border-radius: 20px;
-  background-color: #fff;
-  cursor: pointer;
-}
-
-.photo-picker img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.photo-picker-text {
-  position: relative;
-  padding: 0.25rem 0.75rem;
-  border-radius: 12px;
-  background-color: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font-size: 0.875rem;
 }
 
 .property-form .field-validation-error,
@@ -680,20 +643,6 @@ a.side-menu-item:focus-visible,
   font-size: 0.875rem;
 }
 
-/* Tarjeta de un edificio: toda la tarjeta es un enlace */
-.building-card {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  color: inherit;
-  text-decoration: none;
-}
-
-.building-card:hover {
-  background-color: #d6d6d6;
-}
-
 /* Botones junto al título */
 .header-buttons {
   display: flex;
@@ -809,4 +758,95 @@ a.side-menu-item:focus-visible,
 
 .save-page-button:hover {
   background-color: #4f2a1b;
+}
+
+.form-section[hidden] {
+  display: none;
+}
+
+.delete-page-button {
+  margin-right: auto;
+  padding: 0.6rem 1.5rem;
+  border: 1px solid #a11222;
+  border-radius: 4px;
+  background-color: transparent;
+  color: #a11222;
+  font-weight: 600;
+}
+
+/* Departamentos dentro del formulario de su edificio */
+#apartments {
+  display: grid;
+  gap: 1rem;
+  clear: both;
+}
+
+#addApartment {
+  justify-self: start;
+}
+
+.apartment-row {
+  display: grid;
+  grid-template-columns: 2fr 1.5fr 3fr auto;
+  align-items: end;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e8e8ee;
+}
+
+.apartment-row a,
+.building-link {
+  color: var(--color-principal);
+  font-weight: 600;
+}
+
+.apartment-row a,
+.remove-apartment {
+  padding: 0.6rem 0;
+  font-size: 0.875rem;
+}
+
+.remove-apartment {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  color: #a11222;
+  font-weight: 600;
+}
+
+.rent-name .icon-button {
+  min-width: 0;
+}
+
+.apartment-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .apartment-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .apartment-description {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 576px) {
+  .rents-table th,
+  .rents-table td {
+    padding: 0.75rem 0.5rem;
+  }
+
+  .rents-table .rent-name {
+    gap: 0.5rem;
+  }
+
+  .rents-table .rent-name a:not(.icon-button) {
+    min-width: 0;
+  }
 }
