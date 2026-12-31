@@ -693,3 +693,12 @@ a.side-menu-item:focus-visible,
 .building-card:hover {
   background-color: #d6d6d6;
 }
+
+/* Botones junto al título */
+.header-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}

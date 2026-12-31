@@ -1,0 +1,82 @@
+@model PropertyManagement.ViewModels.BuildingFormViewModel
+
+@{
+    ViewData["Title"] = Model.Id == null ? "Agregar edificio" : "Editar edificio";
+}
+
+<div class="properties-header">
+    <h1>@ViewData["Title"]</h1>
+</div>
+
+<div class="property-form settle-form">
+    <form asp-action="Save" method="post" enctype="multipart/form-data" class="property-form-body">
+        <div asp-validation-summary="ModelOnly" class="property-form-errors"></div>
+        <input type="hidden" asp-for="Id" />
+
+        <div class="property-form-fields">
+            <div class="full-row">
+                <label asp-for="Name"></label>
+                <input asp-for="Name" maxlength="100" required />
+                <span asp-validation-for="Name"></span>
+            </div>
+            <div>
+                <label asp-for="Zone">Zona</label>
+                <input asp-for="Zone" maxlength="100" required />
+                <span asp-validation-for="Zone"></span>
+            </div>
+
+            <div>
+                <label asp-for="Address">Dirección</label>
+                <input asp-for="Address" maxlength="200" required />
+                <span asp-validation-for="Address"></span>
+            </div>
+
+            <div class="full-row">
+                <label asp-for="Description">Descripción</label>
+                <textarea asp-for="Description" rows="3" maxlength="1000"></textarea>
+                <span asp-validation-for="Description"></span>
+            </div>
+
+            @if(User.IsInRole(PropertyManagement.Models.Roles.SuperAdmin)){
+                <div class="full-row">
+                    <label asp-for="IdOwner"></label>
+                    <select asp-for="IdOwner">
+                        @foreach (var owner in Model.Owners)
+                        {
+                            <option value="@owner.Id">@owner.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+
+            <div class="full-row">
+                <label asp-for="Photos"></label>
+                <input asp-for="Photos" multiple accept="image/jpeg,image/png,image/webp" />
+                @if (Model.CurrentPhotos.Count > 0)
+                {
+                    <div class="photo-list">
+                        @foreach (var photo in Model.CurrentPhotos)
+                        {
+                            <label>
+                                <img src="@photo" alt="Foto del edificio" />
+                                <input type="checkbox" name="RemovedPhotos" value="@photo" /> Quitar
+                            </label>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="property-form-buttons">
+            @if (Model.Id == null)
+            {
+                <a asp-controller="Properties" asp-action="Index" class="add-button">Cancelar</a>
+            }
+            else
+            {
+                <a asp-action="Details" asp-route-id="@Model.Id" class="add-button">Cancelar</a>
+            }
+            <button type="submit">Guardar</button>
+        </div>
+    </form>
+</div>

@@ -5,8 +5,8 @@
     ViewData["Title"] = Model.Name;
 }
 
-<div class="properties-header">
-    <h1>@Model.Name</h1>
+<div class="header-buttons">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="add-button">Editar</a>
     <a asp-controller="Properties" asp-action="Index" class="add-button">Volver</a>
 </div>
 
