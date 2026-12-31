@@ -702,3 +702,111 @@ a.side-menu-item:focus-visible,
   justify-content: flex-end;
   gap: 0.75rem;
 }
+
+/* Formularios en página completa */
+.page-form {
+  max-width: 960px;
+  margin: 0 auto 2rem;
+}
+
+.page-form-columns {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  align-items: start;
+  gap: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .page-form-columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+.form-section {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.form-section legend {
+  float: left;
+  margin: 0;
+  color: var(--color-principal);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.form-section input:not([type="checkbox"]):not([type="file"]),
+.form-section select,
+.form-section textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #cfc4be;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.form-section input:focus-visible,
+.form-section select:focus-visible,
+.form-section textarea:focus-visible,
+.photo-drop:focus-within {
+  outline: 2px solid var(--color-principal);
+  outline-offset: 1px;
+}
+
+.form-section .field-validation-error {
+  color: #a11222;
+  font-size: 0.875rem;
+}
+
+.photo-drop {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.5rem 1rem;
+  border: 2px dashed #b98d79;
+  border-radius: 8px;
+  background-color: var(--color-fondo);
+  text-align: center;
+  cursor: pointer;
+}
+
+.photo-drop:hover {
+  background-color: #ece3de;
+}
+
+.photo-drop span,
+.form-hint {
+  margin: 0;
+  color: #5c4a42;
+  font-size: 0.875rem;
+}
+
+.form-section .photo-list {
+  margin-top: 0;
+}
+
+.page-form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.save-page-button {
+  padding: 0.6rem 2rem;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--color-principal);
+  color: #fff;
+  font-weight: 600;
+}
+
+.save-page-button:hover {
+  background-color: #4f2a1b;
+}
