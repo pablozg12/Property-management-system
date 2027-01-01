@@ -42,6 +42,7 @@ public class BuildingsController : Controller{
                 Id = a.IdProperty,
                 Name = a.Name,
                 MonthlyPayment = a.MonthlyPayment,
+                DailyPayment = a.DailyPayment,
                 IsAvailable = a.State == PropertyState.AVAILABLE,
                 HasActiveRent = rentedIds.Contains(a.IdProperty),
                 Status = rentedIds.Contains(a.IdProperty) ? "Rentado" : a.State == PropertyState.AVAILABLE ? "Disponible" : "No disponible"

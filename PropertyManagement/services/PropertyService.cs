@@ -63,6 +63,10 @@ public class PropertyService{
         }
 
         MoneyRules.EnsureValid(property.MonthlyPayment);
+        if (property.DailyPayment is decimal daily)
+        {
+            MoneyRules.EnsureValid(daily);
+        }
     }
 
     // Editar una propiedad. El nuevo monto no cambia las rentas ya registradas.
@@ -70,6 +74,10 @@ public class PropertyService{
     // Si se indica un edificio, manda el dueño del edificio
     public async Task<bool> UpdatePropertyAsync(Property changes){
         MoneyRules.EnsureValid(changes.MonthlyPayment);
+        if (changes.DailyPayment is decimal daily)
+        {
+            MoneyRules.EnsureValid(daily);
+        }
 
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
@@ -82,6 +90,7 @@ public class PropertyService{
         property.Name = changes.Name;
         property.Type = changes.Type;
         property.MonthlyPayment = changes.MonthlyPayment;
+        property.DailyPayment = changes.DailyPayment;
         property.Description = changes.Description;
         property.PhotoPaths = changes.PhotoPaths;
 

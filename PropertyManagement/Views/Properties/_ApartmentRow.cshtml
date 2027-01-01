@@ -3,6 +3,7 @@
     // property-form.js usa data-field para numerar las filas al agregarlas o quitarlas
     var prefix = $"Apartments[{Model.Index}]";
     var price = Model.Apartment.MonthlyPayment?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    var dailyPrice = Model.Apartment.DailyPayment?.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 <div class="apartment-row">
     <input type="hidden" name="@(prefix).Id" value="@Model.Apartment.Id" data-field="Id" />
@@ -14,8 +15,14 @@
     <label>
         Monto por mes ($)
         <input type="number" name="@(prefix).MonthlyPayment" value="@price" data-field="MonthlyPayment" min="0.01" max="99999999.99" step="0.01" required />
-        <input type="hidden" name="__Invariant" value="@(prefix).MonthlyPayment" />
+        <input type="hidden" name="__Invariant" value="@(prefix).MonthlyPayment" data-for="MonthlyPayment" />
         @Html.ValidationMessage($"{prefix}.MonthlyPayment")
+    </label>
+    <label>
+        Por día (opcional)
+        <input type="number" name="@(prefix).DailyPayment" value="@dailyPrice" data-field="DailyPayment" min="0.01" max="99999999.99" step="0.01" />
+        <input type="hidden" name="__Invariant" value="@(prefix).DailyPayment" data-for="DailyPayment" />
+        @Html.ValidationMessage($"{prefix}.DailyPayment")
     </label>
     <label class="apartment-description">
         Descripción

@@ -28,6 +28,9 @@ namespace PropertyManagement.Models;
         [Column(TypeName = "decimal(10,2)")]
         public decimal MonthlyPayment { get; set; }
 
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal? DailyPayment { get; set; }
+
         public string? Description { get; set; }
 
         // Para casas y locales. Los departamentos usan la zona y la dirección de su edificio

@@ -22,7 +22,7 @@ function numberApartments() {
     [...apartments.children].forEach((row, i) => {
         const prefix = `Apartments[${i}]`;
         row.querySelectorAll('[data-field]').forEach(input => input.name = `${prefix}.${input.dataset.field}`);
-        row.querySelector('[name="__Invariant"]').value = `${prefix}.MonthlyPayment`;
+        row.querySelectorAll('[data-for]').forEach(input => input.value = `${prefix}.${input.dataset.for}`);
     });
 }
 

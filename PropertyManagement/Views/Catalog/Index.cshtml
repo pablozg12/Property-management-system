@@ -22,6 +22,10 @@
             <div class="property-card">
                 <partial name="_PropertyPhotos" model="(item.Id.ToString(), item.Name, item.Photos)" />
                 <p class="catalog-price">@Money(item.MonthlyPayment) <span>al mes</span></p>
+                @if (item.DailyPayment is decimal daily)
+                {
+                    <p class="catalog-day">@Money(daily) al día</p>
+                }
                 <p><strong>@Html.DisplayFor(m => item.Type)</strong>@(item.Zone == null ? "" : $" en {item.Zone}")</p>
                 <a asp-action="Details" asp-route-id="@item.Id" class="detail-button" aria-label="Ver detalle de @item.Name">Ver detalle</a>
             </div>

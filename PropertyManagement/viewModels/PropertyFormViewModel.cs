@@ -32,6 +32,10 @@ public class PropertyFormViewModel : IValidatableObject
     [Range(0.01, 99999999.99, ErrorMessage = "El monto debe ser mayor que cero.")]
     public decimal? MonthlyPayment { get; set; }
 
+    [Display(Name = "Monto por día ($, opcional)")]
+    [Range(0.01, 99999999.99, ErrorMessage = "El monto debe ser mayor que cero.")]
+    public decimal? DailyPayment { get; set; }
+
     [Display(Name = "Zona o colonia")]
     [StringLength(100, ErrorMessage = "La zona no puede superar los 100 caracteres.")]
     public string? Zone { get; set; }
@@ -89,6 +93,10 @@ public class ApartmentFormViewModel
     [Required(ErrorMessage = "El monto es obligatorio.")]
     [Range(0.01, 99999999.99, ErrorMessage = "El monto debe ser mayor que cero.")]
     public decimal? MonthlyPayment { get; set; }
+
+    [Display(Name = "Monto por día ($, opcional)")]
+    [Range(0.01, 99999999.99, ErrorMessage = "El monto debe ser mayor que cero.")]
+    public decimal? DailyPayment { get; set; }
 
     [Required(ErrorMessage = "La descripción es obligatoria.")]
     [StringLength(1000, ErrorMessage = "Máximo {1} caracteres.")]
