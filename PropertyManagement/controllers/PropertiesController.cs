@@ -59,6 +59,7 @@ public class PropertiesController : Controller
             Name = property.Name,
             Description = property.Description ?? "",
             MonthlyPayment = property.MonthlyPayment,
+            DailyPayment = property.DailyPayment,
             Zone = property.Zone,
             Address = property.Address,
             IdOwner = property.IdOwner,
@@ -91,6 +92,7 @@ public class PropertiesController : Controller
                 Id = a.IdProperty,
                 Name = a.Name,
                 MonthlyPayment = a.MonthlyPayment,
+                DailyPayment = a.DailyPayment,
                 Description = a.Description ?? ""
             }).ToList()
         });
@@ -174,6 +176,7 @@ public class PropertiesController : Controller
                 IdProperty = a.Id ?? 0,
                 Name = a.Name,
                 MonthlyPayment = a.MonthlyPayment!.Value,
+                DailyPayment = a.DailyPayment,
                 Description = a.Description
             }).ToList()
         };
@@ -203,6 +206,7 @@ public class PropertiesController : Controller
             Name = form.Name,
             Type = form.Type!.Value,
             MonthlyPayment = form.MonthlyPayment!.Value,
+            DailyPayment = form.DailyPayment,
             Description = form.Description,
             Zone = form.IsApartment ? null : form.Zone,
             Address = form.IsApartment ? null : form.Address,

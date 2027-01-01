@@ -15,17 +15,7 @@ A web system for managing rental properties. It handles user accounts and contai
 
 The system is a monolithic application organized in layers, following the MVC pattern. Each layer has a single responsibility.
 
-```mermaid
-flowchart TD
-    N[Browser] --> A[Authentication and permissions]
-    A --> C[Controllers]
-    C --> V[Views]
-    V --> N
-    C --> S[Services]
-    S --> D[Entity Framework Core]
-    D --> B[(MySQL)]
-    T[Hourly debt update] --> D
-```
+![Architecture of the system](docs/architecture.png)
 
 | Layer | Folder | Responsibility |
 |---|---|---|

@@ -152,6 +152,9 @@ namespace PropertyManagement.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<decimal?>("DailyPayment")
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
 

@@ -21,5 +21,10 @@
         <p class="summary-text">@item.Description</p>
         <p class="catalog-price">@Money(item.MonthlyPayment) <span>al mes</span></p>
         <p class="catalog-first">Al entrar pagas @Money(item.FirstPayment): el primer mes y un depósito.</p>
+        @if (item.DailyPayment is decimal daily)
+        {
+            <p class="catalog-price">@Money(daily) <span>al día</span></p>
+            <p class="catalog-first">Al entrar pagas todos los días y un depósito de @Money(daily).</p>
+        }
     </div>
 </div>

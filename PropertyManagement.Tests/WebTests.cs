@@ -493,6 +493,100 @@ public sealed class WebTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ApartmentsShowTheirBuildingInTheCatalogAndRents()
+    {
+        long rented;
+        using (var context = _db.CreateContext())
+        {
+            var building = new Building
+            {
+                Name = "Casa Blanca", Zone = "Centro", Address = "Calle Secreta 5", IdOwner = context.Admins.Single().IdUser,
+                Apartments = [new Property { Name = "Depa 1", Description = "D", MonthlyPayment = 500 }, new Property { Name = "Depa 2", Description = "D", MonthlyPayment = 500 }]
+            };
+            await new BuildingService(context).AddBuildingAsync(building);
+            var rent = new Rent
+            {
+                IdClient = _db.AddClient("inquilino@x.y"), IdProperty = building.Apartments.First().IdProperty, Amount = 500,
+                StartDate = DateTime.Today, FinishDate = DateTime.Today.AddMonths(6)
+            };
+            await new RentService(context).AddRentAsync(rent);
+            rented = rent.IdRent;
+        }
+
+        var catalog = WebUtility.HtmlDecode(await (await LoginAsync("ana@x.y")).GetStringAsync("/Catalog"));
+        Assert.Contains("Casa Blanca - Depa 2", catalog);
+        Assert.Contains("en Centro", catalog);
+        Assert.DoesNotContain("Calle Secreta 5", catalog); // la dirección completa no es pública
+
+        var http = await LoginAsync("admin@x.y");
+        foreach (var page in new[] { "/Rents", $"/Rents/Details/{rented}", "/Users/ListUsers" })
+        {
+            Assert.Contains("Casa Blanca - Depa 1", WebUtility.HtmlDecode(await http.GetStringAsync(page)));
+        }
+        Assert.Contains("Casa Blanca - Depa 2", WebUtility.HtmlDecode(await http.GetStringAsync("/Rents"))); // al registrar una renta
+    }
+
+    [Fact]
+    public async Task ClientsOpenTheDetailOfAvailableProperties()
+    {
+        var property = _db.AddProperty("Casa Norte");
+        var http = await LoginAsync("ana@x.y");
+        var url = $"/Catalog/Details/{property}";
+
+        Assert.Contains($"href=\"{url}\"", await http.GetStringAsync("/Catalog"));
+        var detail = WebUtility.HtmlDecode(await http.GetStringAsync(url));
+        Assert.Contains("Casa Norte", detail);
+        Assert.Contains("$1,000.00", detail); // primer mes y depósito
+
+        // Si ya no está disponible, no se puede abrir ni escribiendo la dirección
+        using (var context = _db.CreateContext()) await new PropertyService(context).ChangePropertyStateAsync(property, PropertyState.NOT_AVAILABLE);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync(url)).StatusCode);
+        Assert.Equal("/Account/Login", PathOf(await _factory.CreateClient().GetAsync(url)));
+    }
+
+    [Fact]
+    public async Task PropertiesCanHaveADailyPrice()
+    {
+        var http = await LoginAsync("admin@x.y");
+        (string, string)[] House(string daily, string id = "") =>
+            [("Id", id), ("Type", "1"), ("Name", "Casa"), ("Description", "D"), ("Zone", "Z"), ("Address", "A"), ("MonthlyPayment", "4500"), ("DailyPayment", daily)];
+        Property Load(string name)
+        {
+            using var context = _db.CreateContext();
+            return context.Properties.Single(p => p.Name == name);
+        }
+
+        Assert.Contains("El monto debe ser mayor que cero.", await TextOf(await SubmitAsync(http, "/Properties/Create", "/Properties/Save", House("0"))));
+        await SubmitAsync(http, "/Properties/Create", "/Properties/Save", House("300.50"));
+        var house = Load("Casa");
+        Assert.Equal(300.50m, house.DailyPayment);
+
+        // Departamentos: uno con precio por día y otro sin él
+        await SubmitAsync(http, "/Properties/Create", "/Properties/Save",
+            ("Type", "0"), ("Name", "Edificio"), ("Description", "D"), ("Zone", "Z"), ("Address", "A"),
+            ("Apartments[0].Name", "Depa 1"), ("Apartments[0].Description", "D"), ("Apartments[0].MonthlyPayment", "2000"), ("Apartments[0].DailyPayment", "150"),
+            ("Apartments[1].Name", "Depa 2"), ("Apartments[1].Description", "D"), ("Apartments[1].MonthlyPayment", "2000"), ("Apartments[1].DailyPayment", ""));
+        var apartment = Load("Depa 1");
+        Assert.Equal((150m, null), (apartment.DailyPayment, Load("Depa 2").DailyPayment));
+
+        // Al guardar el edificio se conserva
+        await SubmitAsync(http, $"/Properties/EditBuilding/{apartment.IdBuilding}", "/Properties/Save",
+            ("Id", apartment.IdBuilding.ToString()!), ("IsBuilding", "true"), ("Type", "0"), ("Name", "Edificio"), ("Description", "D"), ("Zone", "Z"), ("Address", "A"),
+            ("Apartments[0].Id", apartment.IdProperty.ToString()), ("Apartments[0].Name", "Depa 1"), ("Apartments[0].Description", "D"), ("Apartments[0].MonthlyPayment", "2000"), ("Apartments[0].DailyPayment", "160"));
+        Assert.Equal(160m, Load("Depa 1").DailyPayment);
+        Assert.Contains("$160.00", await http.GetStringAsync($"/Buildings/Details/{apartment.IdBuilding}"));
+
+        var client = await LoginAsync("ana@x.y");
+        Assert.Contains("$300.50", await client.GetStringAsync("/Catalog"));
+        Assert.Contains("$300.50", await client.GetStringAsync($"/Catalog/Details/{house.IdProperty}"));
+
+        // Vacío: deja de rentarse por días
+        await SubmitAsync(http, $"/Properties/Edit/{house.IdProperty}", "/Properties/Save", House("", house.IdProperty.ToString()));
+        Assert.Null(Load("Casa").DailyPayment);
+        Assert.DoesNotContain("al día", WebUtility.HtmlDecode(await client.GetStringAsync($"/Catalog/Details/{house.IdProperty}")));
+    }
+
+    [Fact]
     public async Task InvalidFormsShowErrorsAndSaveNothing()
     {
         var http = await LoginAsync("admin@x.y");

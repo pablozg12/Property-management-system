@@ -30,6 +30,7 @@ public class CatalogController : Controller
         Name = p.DisplayName,
         Type = p.Type,
         MonthlyPayment = p.MonthlyPayment,
+        DailyPayment = p.DailyPayment,
         Description = p.Description,
         Photos = p.PhotoPaths.Concat(p.Building?.PhotoPaths ?? []).ToList(),
         Zone = p.Building?.Zone ?? p.Zone,

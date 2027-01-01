@@ -82,6 +82,7 @@ public class BuildingService{
                 ?? throw new InvalidOperationException("Uno de los departamentos ya no está en este edificio.");
             current.Name = apartment.Name;
             current.MonthlyPayment = apartment.MonthlyPayment;
+            current.DailyPayment = apartment.DailyPayment;
             current.Description = apartment.Description;
         }
 

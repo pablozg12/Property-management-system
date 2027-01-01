@@ -787,7 +787,7 @@ a.side-menu-item:focus-visible,
 
 .apartment-row {
   display: grid;
-  grid-template-columns: 2fr 1.5fr 3fr auto;
+  grid-template-columns: 2fr 1.5fr 1.5fr 3fr auto;
   align-items: end;
   gap: 0.75rem;
   padding-bottom: 1rem;
@@ -918,4 +918,20 @@ a.side-menu-item:focus-visible,
     gap: 1rem;
     padding: 1rem;
   }
+}
+
+.catalog-day {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+/* El botón queda al fondo de la tarjeta, aunque una tenga más texto que otra */
+.catalog-grid .property-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.catalog-grid .detail-button {
+  align-self: flex-start;
+  margin-top: auto;
 }

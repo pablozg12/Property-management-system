@@ -61,6 +61,13 @@
                         <input asp-for="MonthlyPayment" type="number" min="0.01" max="99999999.99" step="0.01" required />
                         <span asp-validation-for="MonthlyPayment"></span>
                     </div>
+
+                    <div data-types="@priceTypes">
+                        <label asp-for="DailyPayment"></label>
+                        <input asp-for="DailyPayment" type="number" min="0.01" max="99999999.99" step="0.01" />
+                        <span asp-validation-for="DailyPayment"></span>
+                        <p class="form-hint">Déjalo vacío si no la rentas por días.</p>
+                    </div>
                 }
                 @if (Model.IsApartment)
                 {

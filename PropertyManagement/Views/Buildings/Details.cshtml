@@ -62,7 +62,13 @@ else
                             </a>
                         </div>
                     </td>
-                    <td>@Money(apartment.MonthlyPayment)</td>
+                    <td>
+                        @Money(apartment.MonthlyPayment)
+                        @if (apartment.DailyPayment is decimal daily)
+                        {
+                            <div class="form-hint">@Money(daily) al día</div>
+                        }
+                    </td>
                     <td>
                         <form asp-controller="Properties" asp-action="ChangeState" asp-route-id="@apartment.Id" method="post" class="apartment-state">
                             <span>@apartment.Status</span>
