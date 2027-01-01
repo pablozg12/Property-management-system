@@ -52,7 +52,7 @@ public class UsersController : Controller
 
         var rows = clients.Select(c =>
         {
-            var rented = c.Rents.Where(r => r.State == RentState.ACTIVE).Select(r => r.Property.Name).ToList();
+            var rented = c.Rents.Where(r => r.State == RentState.ACTIVE).Select(r => r.Property.DisplayName).ToList();
             var blocked = !IsSuperAdmin && c.Links.Any(l => l.IsBlocked);
             return new ClientRowViewModel
             {
