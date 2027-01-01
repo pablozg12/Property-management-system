@@ -25,6 +25,7 @@
                 <p><strong>@Html.DisplayFor(m => item.Type)</strong>@(item.Zone == null ? "" : $" en {item.Zone}")</p>
                 <p class="summary-text">@item.Description</p>
                 <p class="catalog-first">Al entrar pagas @Money(item.FirstPayment): el primer mes y un depósito.</p>
+                <a asp-action="Details" asp-route-id="@item.Id" class="detail-button" aria-label="Ver detalle de @item.Name">Ver detalle</a>
             </div>
         </article>
     }

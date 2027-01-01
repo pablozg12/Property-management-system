@@ -20,18 +20,28 @@ public class CatalogController : Controller
     public async Task<IActionResult> Index()
     {
         var properties = await _propertyService.GetAvailablePropertiesAsync();
+        return View(properties.OrderBy(p => p.MonthlyPayment).Select(ToItem).ToList());
+    }
 
-        var items = properties.OrderBy(p => p.MonthlyPayment).Select(p => new CatalogItemViewModel
-        {
-            Id = p.IdProperty,
-            Name = p.DisplayName,
-            Type = p.Type,
-            MonthlyPayment = p.MonthlyPayment,
-            Description = p.Description,
-            Photos = p.PhotoPaths.Concat(p.Building?.PhotoPaths ?? []).ToList(),
-            Zone = p.Building?.Zone ?? p.Zone,
-        }).ToList();
+    // Lo que puede ver un cliente de una propiedad. Lo usan la lista y el detalle
+    private static CatalogItemViewModel ToItem(Property p) => new()
+    {
+        Id = p.IdProperty,
+        Name = p.DisplayName,
+        Type = p.Type,
+        MonthlyPayment = p.MonthlyPayment,
+        Description = p.Description,
+        Photos = p.PhotoPaths.Concat(p.Building?.PhotoPaths ?? []).ToList(),
+        Zone = p.Building?.Zone ?? p.Zone,
+    };
 
-        return View(items);
+    [HttpGet]
+    public async Task<IActionResult> Details(long Id){
+        var property = await _propertyService.GetPropertyByIdAsync(Id);
+        if (property == null){
+            return NotFound();
+        }
+
+        return View(new CatalogDetailsViewModel { Item = ToItem(property)});
     }
 }
