@@ -24,11 +24,12 @@ public class CatalogController : Controller
         var items = properties.OrderBy(p => p.MonthlyPayment).Select(p => new CatalogItemViewModel
         {
             Id = p.IdProperty,
-            Name = p.Name,
+            Name = p.DisplayName,
             Type = p.Type,
             MonthlyPayment = p.MonthlyPayment,
             Description = p.Description,
-            Photos = p.PhotoPaths.ToList()
+            Photos = p.PhotoPaths.Concat(p.Building?.PhotoPaths ?? []).ToList(),
+            Zone = p.Building?.Zone ?? p.Zone,
         }).ToList();
 
         return View(items);

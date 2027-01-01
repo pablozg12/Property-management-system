@@ -14,7 +14,7 @@
     <p>Por ahora no hay propiedades disponibles.</p>
 }
 
-<div class="properties-grid">
+<div class="properties-grid catalog-grid">
     @foreach (var item in Model)
     {
         <article>
@@ -22,7 +22,7 @@
             <div class="property-card">
                 <partial name="_PropertyPhotos" model="(item.Id.ToString(), item.Name, item.Photos)" />
                 <p class="catalog-price">@Money(item.MonthlyPayment) <span>al mes</span></p>
-                <p><strong>@Html.DisplayFor(m => item.Type)</strong></p>
+                <p><strong>@Html.DisplayFor(m => item.Type)</strong>@(item.Zone == null ? "" : $" en {item.Zone}")</p>
                 <p class="summary-text">@item.Description</p>
                 <p class="catalog-first">Al entrar pagas @Money(item.FirstPayment): el primer mes y un depósito.</p>
             </div>

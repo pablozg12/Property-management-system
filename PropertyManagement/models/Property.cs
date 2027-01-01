@@ -21,6 +21,8 @@ namespace PropertyManagement.Models;
         [Required, MaxLength(100)]
         public string Name { get; set; } = string.Empty;
 
+        public string DisplayName => Building == null || Building.Name == Building.DefaultName ? Name : $"{Building.Name} - {Name}";
+
         public PropertyType Type { get; set; }
 
         [Column(TypeName = "decimal(10,2)")]

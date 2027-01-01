@@ -850,3 +850,19 @@ a.side-menu-item:focus-visible,
     min-width: 0;
   }
 }
+
+/* En el catálogo, los nombres de una fila ocupan el mismo alto para que las tarjetas queden parejas */
+.catalog-grid {
+  row-gap: 0;
+}
+
+.catalog-grid > article {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  margin-bottom: 2rem;
+}
+
+.catalog-grid > article > h2 {
+  align-self: end;
+}

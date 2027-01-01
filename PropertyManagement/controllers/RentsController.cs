@@ -181,10 +181,10 @@ public class RentsController : Controller
 
         return new RentListViewModel
         {
-            Rents = rents.OrderBy(r => r.Property.Name).Select(r => new RentRowViewModel
+            Rents = rents.OrderBy(r => r.Property.DisplayName).Select(r => new RentRowViewModel
             {
                 Id = r.IdRent,
-                PropertyName = r.Property.Name,
+                PropertyName = r.Property.DisplayName,
                 IdOwner = r.Property.IdOwner,
                 OwnerName = r.Property.Owner.FullName,
                 IdClient = r.IdClient,
@@ -196,10 +196,10 @@ public class RentsController : Controller
                 HasLaterPayments = withLaterPayments.Contains(r.IdRent),
                 LosesDeposit = RentService.LosesDeposit(r)
             }).ToList(),
-            Unsettled = unsettled.OrderBy(r => r.Property.Name)
-                .Select(r => new UnsettledRentViewModel(r.IdRent, r.Property.Name, r.Property.Owner.FullName, r.Client.FullName)).ToList(),
+            Unsettled = unsettled.OrderBy(r => r.Property.DisplayName)
+                .Select(r => new UnsettledRentViewModel(r.IdRent, r.Property.DisplayName, r.Property.Owner.FullName, r.Client.FullName)).ToList(),
             Properties = properties.Where(p => p.State == PropertyState.AVAILABLE && !rentedIds.Contains(p.IdProperty))
-                .OrderBy(p => p.Name).Select(p => new RentPropertyOption(p.IdProperty, p.Name, p.MonthlyPayment, p.IdOwner, p.Owner.FullName)).ToList(),
+                .OrderBy(p => p.DisplayName).Select(p => new RentPropertyOption(p.IdProperty, p.DisplayName, p.MonthlyPayment, p.IdOwner, p.Owner.FullName)).ToList(),
             // Se omite a quien ya renta con todos los dueños; si el superadmin elige una propiedad, la página oculta al resto
             Clients = clients.Where(c => c.State == ClientState.AVAILABLE
                     && !owners.All(o => busyOwners[c.IdUser].Contains(o) || c.Links.Any(l => l.IdAdmin == o && l.IsBlocked)))

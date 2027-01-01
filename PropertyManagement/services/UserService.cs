@@ -25,7 +25,7 @@ public class UserService{
     public async Task<List<UserClient>> GetClientsAsync()
     {
         return await _context.Clients.Include(c => c.Links)
-            .Include(c => c.Rents).ThenInclude(r => r.Property)
+            .Include(c => c.Rents).ThenInclude(r => r.Property.Building)
             .Include(c => c.Rents).ThenInclude(r => r.DepositDeductions)
             .AsSplitQuery().ToListAsync();
     }

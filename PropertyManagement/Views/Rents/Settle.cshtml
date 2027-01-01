@@ -11,13 +11,13 @@
 }
 
 <div class="properties-header">
-    <h1>@(active ? "Cancelar renta" : "Liquidar depósito") - @rent.Property.Name</h1>
+    <h1>@(active ? "Cancelar renta" : "Liquidar depósito") - @rent.Property.DisplayName</h1>
     <a asp-action="Index" class="add-button">Volver</a>
 </div>
 
 <div class="property-form settle-form">
     <form asp-action="Settle" asp-route-id="@rent.IdRent" method="post" id="settleForm" class="property-form-body"
-          data-deposit="@rent.Deposit.ToString(CultureInfo.InvariantCulture)" data-property="@rent.Property.Name" data-active="@(active ? "true" : "false")">
+          data-deposit="@rent.Deposit.ToString(CultureInfo.InvariantCulture)" data-property="@rent.Property.DisplayName" data-active="@(active ? "true" : "false")">
         <p>Cliente: <strong>@Model.Details.ClientName</strong>. Escribe lo que se descuenta del depósito; lo que no aplique, déjalo vacío.</p>
         <div asp-validation-summary="ModelOnly" class="property-form-errors"></div>
 

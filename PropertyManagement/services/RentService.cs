@@ -23,14 +23,14 @@ public class RentService{
     // Obtener las rentas activas con su propiedad y su cliente
     public async Task<List<Rent>> GetActiveRentsAsync(){
         return await _context.Rents
-            .Include(r => r.Property.Owner).Include(r => r.Client).Include(r => r.DepositDeductions)
+            .Include(r => r.Property.Owner).Include(r => r.Property.Building).Include(r => r.Client).Include(r => r.DepositDeductions)
             .Where(r => r.State == RentState.ACTIVE)
             .ToListAsync();
     }
 
     // Rentas finalizadas cuyo depósito falta por liquidar
     public async Task<List<Rent>> GetUnsettledRentsAsync(){
-        return await _context.Rents.Include(r => r.Property.Owner).Include(r => r.Client)
+        return await _context.Rents.Include(r => r.Property.Owner).Include(r => r.Property.Building).Include(r => r.Client)
             .Where(r => r.State != RentState.ACTIVE && r.DepositSettledAt == null)
             .ToListAsync();
     }
@@ -38,7 +38,7 @@ public class RentService{
     // Una renta con su propiedad, su cliente y los descuentos del depósito
     public async Task<Rent?> GetRentDetailsAsync(long id){
         return await _context.Rents
-            .Include(r => r.Property.Owner).Include(r => r.Client).Include(r => r.DepositDeductions)
+            .Include(r => r.Property.Owner).Include(r => r.Property.Building).Include(r => r.Client).Include(r => r.DepositDeductions)
             .FirstOrDefaultAsync(r => r.IdRent == id);
     }
 
