@@ -924,3 +924,14 @@ a.side-menu-item:focus-visible,
   margin-bottom: 0.5rem;
   font-weight: 600;
 }
+
+/* El botón queda al fondo de la tarjeta, aunque una tenga más texto que otra */
+.catalog-grid .property-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.catalog-grid .detail-button {
+  align-self: flex-start;
+  margin-top: auto;
+}
