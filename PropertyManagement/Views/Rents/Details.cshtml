@@ -22,14 +22,14 @@
 
 <div class="rent-summary">
     <section>
-        <h2>@rent.Property.Name</h2>
+        <h2>@rent.Property.DisplayName</h2>
         @if (photo == null)
         {
             <div class="property-photo property-no-photo">Sin foto</div>
         }
         else
         {
-            <img src="@photo" alt="Foto de @rent.Property.Name" class="property-photo" />
+            <img src="@photo" alt="Foto de @rent.Property.DisplayName" class="property-photo" />
         }
         <p class="summary-text"><strong>@Html.DisplayFor(m => m.Rent.Property.Type)</strong><br />@rent.Property.Description</p>
     </section>

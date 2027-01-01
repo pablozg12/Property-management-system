@@ -14,12 +14,12 @@ public class PropertyService{
 
     // Obtener las propiedades con su dueño. Un administrador solo recibe las suyas
     public async Task<List<Property>> GetAllPropertiesAsync(){
-        return await _context.Properties.Include(p => p.Owner).ToListAsync();
+        return await _context.Properties.Include(p => p.Owner).Include(p => p.Building).ToListAsync();
     }
 
     //Propiedades libres de todos los dueños, para el catálogo de clientes
     public async Task<List<Property>> GetAvailablePropertiesAsync(){
-        return await _context.Properties.IgnoreQueryFilters()
+        return await _context.Properties.IgnoreQueryFilters().Include(p => p.Building)
         .Where(p => p.State == PropertyState.AVAILABLE && p.Owner.IsActive)
         .ToListAsync();
     }
