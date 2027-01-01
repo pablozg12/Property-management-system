@@ -33,11 +33,12 @@ public class CatalogController : Controller
         Description = p.Description,
         Photos = p.PhotoPaths.Concat(p.Building?.PhotoPaths ?? []).ToList(),
         Zone = p.Building?.Zone ?? p.Zone,
+        Address = p.Building?.Address ?? p.Address
     };
 
     [HttpGet]
-    public async Task<IActionResult> Details(long Id){
-        var property = await _propertyService.GetPropertyByIdAsync(Id);
+    public async Task<IActionResult> Details(long id){
+        var property = await _propertyService.GetAvailablePropertyAsync(id);
         if (property == null){
             return NotFound();
         }
