@@ -28,12 +28,13 @@ The system is a monolithic application organized in layers, following the MVC pa
 
 ### Request flow
 
-1. The browser sends a request.
+1. The browser sends an HTTP request.
 2. The system checks the user's session and permissions.
-3. The controller validates the received data.
-4. The service applies the business rules.
-5. Entity Framework Core reads or saves the data in MySQL.
-6. The view displays the result.
+3. The controller validates the form and calls a service.
+4. The service applies the business rules through Entity Framework Core.
+5. Entity Framework Core translates the operation to SQL and runs it in MySQL.
+6. The controller sends the result to the view in a ViewModel.
+7. The view generates the HTML page that the browser displays.
 
 ## Modules
 
