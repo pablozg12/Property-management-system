@@ -24,6 +24,12 @@ public class PropertyService{
         .ToListAsync();
     }
 
+    // Una propiedad del catálogo; null si no existe o ya no está disponible
+    public async Task<Property?> GetAvailablePropertyAsync(long id){
+        return await _context.Properties.IgnoreQueryFilters().Include(p => p.Building)
+            .FirstOrDefaultAsync(p => p.IdProperty == id && p.State == PropertyState.AVAILABLE && p.Owner.IsActive);
+    }
+
     // IDs de las propiedades con alguna renta, activa o finalizada
     public async Task<List<long>> GetPropertyIdsWithHistoryAsync(){
         return await _context.Rents.Select(r => r.IdProperty).Distinct().ToListAsync();

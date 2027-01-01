@@ -866,3 +866,56 @@ a.side-menu-item:focus-visible,
 .catalog-grid > article > h2 {
   align-self: end;
 }
+
+/* Detalle de una propiedad del catálogo */
+.detail-button {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.6rem 1.5rem;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--color-principal);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.detail-button:hover {
+  background-color: #4f2a1b;
+}
+
+.catalog-detail {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  align-items: center;
+  gap: 2rem;
+  padding: 1.5rem;
+  border-radius: 8px;
+  background-color: #e4e4e4;
+}
+
+.catalog-detail .property-photo {
+  aspect-ratio: 4 / 3;
+}
+
+.catalog-detail-info {
+  text-align: center;
+}
+
+/* Flechas dentro de un círculo, para que se vean sobre fotos claras */
+.catalog-detail .carousel-control-prev-icon,
+.catalog-detail .carousel-control-next-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.5);
+  background-size: 50%;
+}
+
+@media (max-width: 768px) {
+  .catalog-detail {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 1rem;
+  }
+}

@@ -522,7 +522,7 @@ public sealed class WebTests : IAsyncLifetime
         var http = await LoginAsync("ana@x.y");
         var catalog = WebUtility.HtmlDecode(await http.GetStringAsync("/Catalog"));
         Assert.Contains("Libre", catalog);
-        Assert.Contains("$1,000.00", catalog); // primer mes y depósito
+        Assert.Contains("$500.00", catalog); // mensualidad
         Assert.DoesNotContain("Oculta", catalog);
         Assert.DoesNotContain("Eva Ruiz", catalog); // no muestra al dueño
 

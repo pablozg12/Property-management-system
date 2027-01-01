@@ -12,4 +12,5 @@ public class CatalogItemViewModel
     public List<string> Photos { get; set; } = new();
     public decimal FirstPayment => MonthlyPayment * 2;
     public string? Zone { get; set; }
+    public string? Address { get; set; }
 }
